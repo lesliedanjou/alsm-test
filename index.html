@@ -374,6 +374,7 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .mWho{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mSub{margin-top:2px}.mSub .pill{font-size:10px;padding:1px 6px}.mSnip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mBody{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border-radius:12px;padding:12px;margin-top:12px;line-height:1.5}
 .mFld{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:6px 0}.mLab{width:34px;flex:none;color:var(--muted);font-size:13px;padding-top:6px}.mChips{display:flex;flex-wrap:wrap;gap:6px;flex:1;align-items:center}
+.mExt{border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 8px;background:var(--panel2)}.mExt .mLab{width:auto;padding:0}.mExt input{min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px}.linkBtn{background:none;border:0;padding:0;color:var(--red2,#e44);font:inherit;text-decoration:underline;cursor:pointer}
 .mChip{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}.mChip button{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
 .mAdd{background:transparent;border:1px dashed var(--line);border-radius:999px;color:inherit;padding:4px 8px;font:inherit;font-size:13px;max-width:220px}
 .mUrg{display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer}.mUrg input{width:18px;height:18px;accent-color:var(--red)}
@@ -2054,7 +2055,7 @@ function canOrg(){ return !viewOnly && !readOnly && roleAtLeast("admin"); }     
 const INBOX = {list:[], at:0, busy:false, err:"", contacts:null, cAt:0, filter:"all"};
 function inboxUnread(){ return (INBOX.list||[]).filter(m => m.box === "in" && !m.read_at).length; }
 async function inboxLoad(force){ if (!NET_ON() || INBOX.busy || (!force && Date.now() - INBOX.at < 30000)) return; INBOX.busy = true;
-  try { const before = JSON.stringify((INBOX.list||[]).map(m => [m.id, m.read_at])); INBOX.list = await restApi("rpc/inbox_list", {method:"POST", body:"{}"}) || []; INBOX.err = ""; INBOX.at = Date.now();
+  try { const before = JSON.stringify((INBOX.list||[]).map(m => [m.id, m.read_at])); INBOX.list = await restApi("rpc/inbox_list", {method:"POST", body:"{}"}) || []; INBOX.err = ""; try { INBOX.reqs = await restApi("rpc/contact_requests_in", {method:"POST", body:"{}"}) || []; } catch(e) { INBOX.reqs = INBOX.reqs || []; } INBOX.at = Date.now();
     if (before !== JSON.stringify(INBOX.list.map(m => [m.id, m.read_at])) && !$("#modal").innerHTML) render(); else { const b = $(".msgBtn i"); if (b) b.textContent = inboxUnread() || ""; } }
   catch(e) { INBOX.err = e.message; INBOX.at = Date.now(); } finally { INBOX.busy = false; } }
 async function inboxContacts(){ if (INBOX.contacts && Date.now() - INBOX.cAt < 120000) return INBOX.contacts; try { INBOX.contacts = await restApi("rpc/inbox_contacts", {method:"POST", body:"{}"}) || []; INBOX.cAt = Date.now(); } catch(e) { INBOX.contacts = INBOX.contacts || []; toast("Couldn't load people: "+e.message); } return INBOX.contacts; }
@@ -2072,6 +2073,7 @@ function vInbox(){
   let h = '<div class="card"><div class="row" style="gap:8px"><div class="grow"><h2 style="font-size:20px">💬 Messages</h2><div class="muted small">'+(n ? n+' unread' : 'All caught up')+'</div></div><button class="btn sm ghost" data-act="msgReload" aria-label="Refresh">↻</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn red sm" data-act="msgNew">✏️ New message</button>'+(n ? '<button class="btn sm" data-act="msgAllRead">Mark all read</button>' : '')+'</div>'+
     '<div class="seg" style="margin-top:10px">'+[["all","Inbox"],["unread","Unread"+(n?' ('+n+')':'')],["urgent","Urgent"],["sent","Sent"]].map(([k,l]) => '<button class="'+(f===k?'on':'')+'" data-act="msgFilter" data-v="'+k+'">'+l+'</button>').join("")+'</div></div>';
   if (INBOX.err) h += '<div class="banner warn">'+esc(INBOX.err)+'</div>';
+  if ((INBOX.reqs||[]).length) h += '<div class="card"><h3 style="margin:0 0 6px">Connect requests</h3>'+INBOX.reqs.map(r => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><div class="grow" style="min-width:0"><b>'+esc(r.from_name || (r.from_email||"").split("@")[0])+'</b> <span class="muted small">'+esc(r.from_email||"")+'</span>'+(r.note ? '<div class="small">'+esc(r.note)+'</div>' : '')+'<div class="muted small">wants to message with you</div></div><button class="btn sm red" data-act="connResp" data-id="'+esc(r.id)+'" data-v="1">Accept</button><button class="btn sm ghost" data-act="connResp" data-id="'+esc(r.id)+'" data-v="0">Decline</button></div>').join("")+'</div>';
   h += sorted.length ? '<div class="card mList">'+sorted.map(msgRow).join("")+'</div>' : '<div class="card muted small" style="text-align:center">'+(INBOX.at ? (f === "sent" ? 'Nothing sent yet.' : 'No messages here.') : 'Loading…')+'</div>';
   return h;
 }
@@ -2086,14 +2088,18 @@ let MSGC = null; // compose state
 function msgComposeModal(){ const c = MSGC, P = INBOX.contacts || [], nm = id => { const x = P.find(y => y.user_id === id); return x ? (x.name || (x.email||"").split("@")[0]) : "Someone"; };
   const field = (k, lab) => '<div class="mFld"><span class="mLab">'+lab+'</span><div class="mChips">'+c[k].map(id => '<span class="mChip">'+esc(nm(id))+'<button data-act="msgRm" data-k="'+k+'" data-v="'+esc(id)+'" aria-label="Remove">×</button></span>').join("")+
     '<select class="mAdd" data-k="'+k+'"><option value="">＋ Add</option>'+P.filter(x => !c.to.includes(x.user_id) && !c.cc.includes(x.user_id) && !c.bcc.includes(x.user_id)).map(x => '<option value="'+esc(x.user_id)+'">'+esc((x.name || (x.email||"").split("@")[0])+' · '+(x.roles||""))+'</option>').join("")+'</select></div></div>';
-  modal('<h3>New message</h3>'+(P.length ? '' : '<p class="muted small">You can message people you share a player with. Connect with a coach, parent, athlete or trainer from 👥 People first.</p>')+
-    field("to","To")+(c.showCc ? field("cc","CC")+field("bcc","BCC") : '<button class="btn sm ghost" data-act="msgCc" style="margin:2px 0 6px">＋ CC / BCC</button>')+
+  modal('<h3>New message</h3>'+(P.length ? '' : '<p class="muted small">You can message people you share a player with, or add someone by their email + code.</p>')+
+    field("to","To")+extAdder(c)+(c.showCc ? field("cc","CC")+field("bcc","BCC") : '<button class="btn sm ghost" data-act="msgCc" style="margin:2px 0 6px">＋ CC / BCC</button>')+
     '<label class="fld"><span>Subject</span><input id="mSubj" maxlength="200" value="'+esc(c.subject||"")+'" placeholder="What is this about?"></label>'+
     '<label class="fld"><span>Message</span><textarea id="mBodyIn" rows="5" maxlength="5000" placeholder="Write your message">'+esc(c.body||"")+'</textarea></label>'+
     '<label class="mUrg"><input type="checkbox" id="mUrgent"'+(c.urgent?' checked':'')+'> <span><b>Mark as urgent</b> <span class="muted small">Shows first, with a red Urgent tag</span></span></label>'+
     '<p class="muted small" style="margin:6px 0 0">For athletes under 18, their connected parents are copied in automatically, and BCC isn\'t used.</p>'+
     '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="msgSend">Send</button></div>'); }
-function msgSaveDraft(){ if (!MSGC) return; const g = id => ($("#"+id)||{}); MSGC.subject = g("mSubj").value ?? MSGC.subject; MSGC.body = g("mBodyIn").value ?? MSGC.body; MSGC.urgent = !!g("mUrgent").checked; }
+function extAdder(c){ if (!c.showExt) return '<button class="btn sm ghost" data-act="msgExt" style="margin:2px 6px 6px 0">＋ Add by email + code</button>';
+  return '<div class="mExt"><div class="mLab" style="margin-bottom:4px">Someone outside your team, club or organization</div>'+
+    '<div class="row" style="gap:6px;flex-wrap:wrap"><input id="mExtEmail" type="email" autocomplete="off" placeholder="Their email" value="'+esc(c.extEmail||"")+'" style="flex:2 1 170px"><input id="mExtCode" autocomplete="off" autocapitalize="characters" placeholder="Their code (AL-…)" value="'+esc(c.extCode||"")+'" style="flex:1 1 120px"><button class="btn sm red" data-act="msgAddExt">Add</button></div>'+
+    '<div class="muted small" style="margin-top:6px">They can find their code under 👤 Your account. No code? <button class="linkBtn" data-act="connReq">Send them a connect request by email</button></div></div>'; }
+function msgSaveDraft(){ if (!MSGC) return; const g = id => ($("#"+id)||{}); if ($("#mExtEmail")) { MSGC.extEmail = g("mExtEmail").value; MSGC.extCode = g("mExtCode").value; } MSGC.subject = g("mSubj").value ?? MSGC.subject; MSGC.body = g("mBodyIn").value ?? MSGC.body; MSGC.urgent = !!g("mUrgent").checked; }
 document.addEventListener("change", e => { const el = e.target; if (!el.classList || !el.classList.contains("mAdd") || !MSGC || !el.value) return; msgSaveDraft(); MSGC[el.dataset.k].push(el.value); msgComposeModal(); });
 function wMessages(){ if (!NET_ON()) return ''; inboxLoad(false); const L = (INBOX.list||[]).filter(m => m.box === "in");
   const urgent = L.filter(m => m.urgent && !m.read_at).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -4694,6 +4700,19 @@ document.addEventListener("click", async ev => {
         MSGC.subject = /^re:/i.test(m.subject||"") ? m.subject : "Re: "+(m.subject||""); } }
       msgComposeModal(); break; }
     case "msgRm": if (MSGC) { msgSaveDraft(); MSGC[d.k] = MSGC[d.k].filter(x => x !== d.v); msgComposeModal(); } break;
+    case "msgExt": if (MSGC) { msgSaveDraft(); MSGC.showExt = true; msgComposeModal(); setTimeout(() => { const i = $("#mExtEmail"); if (i) i.focus(); }, 50); } break;
+    case "msgAddExt": if (MSGC) { msgSaveDraft(); const em = String(MSGC.extEmail||"").trim(), cd = String(MSGC.extCode||"").trim(); if (!em || !cd) { toast("Enter their email and code"); break; } el.disabled = true;
+      try { const r = await restApi("rpc/contact_add", {method:"POST", body:JSON.stringify({p_email:em, p_code:cd})}); INBOX.contacts = (INBOX.contacts||[]).filter(x => x.user_id !== r.user_id).concat([r]); INBOX.cAt = Date.now();
+        if (!MSGC.to.includes(r.user_id) && !MSGC.cc.includes(r.user_id) && !MSGC.bcc.includes(r.user_id)) MSGC.to.push(r.user_id); MSGC.extEmail = MSGC.extCode = ""; MSGC.showExt = false; msgComposeModal(); toast("Added "+(r.name || r.email)); }
+      catch(e) { el.disabled = false; toast(e.message); } } break;
+    case "connReq": { if (MSGC) msgSaveDraft(); const em = String((MSGC||{}).extEmail||"").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast("Type their email first"); const i = $("#mExtEmail"); if (i) i.focus(); break; }
+      try { const r = await restApi("rpc/contact_request", {method:"POST", body:JSON.stringify({p_email:em})}); const code = (r && r.code) || (ACCT && ACCT.code) || "", nm = acctName() || "I", enc = encodeURIComponent;
+        const body = "Hi,\n\n"+nm+" would like to connect with you on AL Sports Media to send messages.\n\nSign in to the app (or https://alsportsmedia.com/live/) with this email address and you'll see my request under Messages. You can also add me in New message with my email and code: "+code+"\n\nThanks!";
+        const href = "mailto:"+enc(em)+"?subject="+enc("Connect with me on AL Sports Media")+"&body="+enc(body);
+        modal('<h3>Connect request saved</h3><p class="small">'+esc(em)+' will see your request under Messages when they sign in with that email.</p><p class="muted small">Let them know by email. Your app opens with the message ready to send.</p><div class="sheetBtns"><button class="btn" data-act="msgBack">Back to message</button><a class="btn red" href="'+href+'" target="_blank" rel="noopener" style="text-decoration:none">✉️ Open email app</a></div>'); }
+      catch(e) { toast(e.message); } break; }
+    case "msgBack": if (MSGC) msgComposeModal(); else closeModal(); break;
+    case "connResp": { const ok = d.v === "1"; INBOX.reqs = (INBOX.reqs||[]).filter(x => x.id !== d.id); render(); try { await restApi("rpc/contact_respond", {method:"POST", body:JSON.stringify({p_id:d.id, p_accept:ok})}); INBOX.contacts = null; toast(ok ? "Connected: you can message each other now" : "Request declined"); } catch(e) { toast(e.message); } break; }
     case "msgCc": if (MSGC) { msgSaveDraft(); MSGC.showCc = true; msgComposeModal(); } break;
     case "msgSend": if (MSGC) { msgSaveDraft(); const c = MSGC; if (!c.to.length && !c.cc.length && !c.bcc.length) { toast("Add at least one person"); break; } if (!String(c.body||"").trim()) { toast("Write a message"); break; } el.disabled = true;
       try { const r = await restApi("rpc/inbox_send", {method:"POST", body:JSON.stringify({p_subject:c.subject||"", p_body:c.body, p_urgent:!!c.urgent, p_to:c.to, p_cc:c.cc, p_bcc:c.bcc, p_name:acctName()})}); MSGC = null; closeModal(); toast("Sent"+(r && r.parents_added ? " · parents copied in" : "")); await inboxLoad(true); render(); }
