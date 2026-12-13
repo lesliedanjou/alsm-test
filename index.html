@@ -374,6 +374,7 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .mWho{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mSub{margin-top:2px}.mSub .pill{font-size:10px;padding:1px 6px}.mSnip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mBody{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border-radius:12px;padding:12px;margin-top:12px;line-height:1.5}
 .mFld{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:6px 0}.mLab{width:34px;flex:none;color:var(--muted);font-size:13px;padding-top:6px}.mChips{display:flex;flex-wrap:wrap;gap:6px;flex:1;align-items:center}
+.mGoal{border:2px solid #f5b301;border-radius:14px;padding:12px;margin:10px 0;background:rgba(245,179,1,.08)}.mPlan{border-top:1px solid var(--line);margin-top:8px}
 .mExt{border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 8px;background:var(--panel2)}.mExt .mLab{width:auto;padding:0}.mExt input{min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px}.linkBtn{background:none;border:0;padding:0;color:var(--red2,#e44);font:inherit;text-decoration:underline;cursor:pointer}
 .mChip{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}.mChip button{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
 .mAdd{background:transparent;border:1px dashed var(--line);border-radius:999px;color:inherit;padding:4px 8px;font:inherit;font-size:13px;max-width:220px}
@@ -2066,7 +2067,7 @@ function msgBtn(){ if (FOLLOW || !LIVE_NET) return ""; if (NET_ON()) inboxLoad(f
 function msgWhen(t){ const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : d.toLocaleDateString([], {month:"short", day:"numeric"}); }
 function msgRow(m){ const unread = m.box === "in" && !m.read_at, to = (m.recipients||[]).filter(r => r.kind === "to").map(r => r.name).join(", ");
   return '<button class="mRow'+(unread?' unread':'')+(m.urgent?' urgent':'')+'" data-act="msgOpen" data-id="'+esc(m.id)+'"><span class="mDot"></span><div class="grow" style="min-width:0"><div class="row" style="gap:6px"><b class="grow mWho">'+esc(m.box === "sent" ? 'To: '+(to || 'others') : m.sender_name || 'Someone')+'</b><span class="muted small">'+msgWhen(m.created_at)+'</span></div>'+
-    '<div class="mSub">'+(m.urgent ? '<span class="pill l">Urgent</span> ' : '')+esc(m.subject || '(no subject)')+'</div><div class="muted small mSnip">'+esc(String(m.body||"").slice(0,120))+'</div></div></button>'; }
+    '<div class="mSub">'+(m.urgent ? '<span class="pill l">Urgent</span> ' : '')+esc(m.subject || '(no subject)')+'</div><div class="muted small mSnip">'+(msgSplit(m.body).goal ? '🎯 ' : '')+esc(msgSplit(m.body).text.slice(0,120))+'</div></div></button>'; }
 function vInbox(){
   if (!NET_ON()) return '<div class="card"><h2 style="font-size:20px">💬 Messages</h2><p class="muted">'+(LIVE_NET ? 'Sign in to send and read messages with the coach, parents, athletes and trainers you are connected with.' : 'Messages work in the AL Sports Media app and on the website when you are signed in.')+'</p>'+(LIVE_NET ? '<button class="btn red sm" data-act="signIn">Sign in</button>' : '')+'</div>';
   inboxLoad(false); const f = INBOX.filter, L = (INBOX.list||[]).filter(m => f === "sent" ? m.box === "sent" : m.box === "in" && (f === "all" || (f === "unread" && !m.read_at) || (f === "urgent" && m.urgent)));
@@ -2082,7 +2083,7 @@ function msgOpenModal(m){ const rec = m.recipients||[], line = (k, lab) => { con
   modal('<div class="row" style="gap:8px;align-items:flex-start"><h3 class="grow" style="margin:0">'+(m.urgent ? '<span class="pill l">Urgent</span> ' : '')+esc(m.subject || '(no subject)')+'</h3></div>'+
     '<div class="small" style="margin-top:8px"><span class="muted">From:</span> <b>'+esc(m.box === "sent" ? 'You' : m.sender_name || 'Someone')+'</b> · <span class="muted">'+new Date(m.created_at).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})+'</span></div>'+
     line("to","To")+line("cc","CC")+line("bcc","BCC")+(m.box === "in" && m.my_kind === "bcc" ? '<div class="muted small">You were BCC\'d: the others can\'t see you got this.</div>' : '')+
-    '<div class="mBody">'+esc(m.body)+'</div>'+
+    '<div class="mBody">'+esc(msgSplit(m.body).text)+'</div>'+goalSnapCard(msgSplit(m.body).goal)+
     '<div class="sheetBtns" style="flex-wrap:wrap">'+(m.box === "in" ? '<button class="btn" data-act="msgReply" data-id="'+esc(m.id)+'">↩︎ Reply</button>'+(rec.filter(r => r.kind !== "bcc").length > 1 ? '<button class="btn" data-act="msgReply" data-id="'+esc(m.id)+'" data-all="1">↩︎ Reply all</button>' : '')+'<button class="btn" data-act="msgUnread" data-id="'+esc(m.id)+'">Mark unread</button>' : '')+
     '<button class="btn ghost" data-act="msgDel" data-id="'+esc(m.id)+'" style="color:var(--red2)">Delete</button><button class="btn red" data-act="close">Close</button></div>'); }
 let MSGC = null; // compose state
@@ -2093,9 +2094,31 @@ function msgComposeModal(){ const c = MSGC, P = INBOX.contacts || [], nm = id =>
     field("to","To")+extAdder(c)+(c.showCc ? field("cc","CC")+field("bcc","BCC") : '<button class="btn sm ghost" data-act="msgCc" style="margin:2px 0 6px">＋ CC / BCC</button>')+
     '<label class="fld"><span>Subject</span><input id="mSubj" maxlength="200" value="'+esc(c.subject||"")+'" placeholder="What is this about?"></label>'+
     '<label class="fld"><span>Message</span><textarea id="mBodyIn" rows="5" maxlength="5000" placeholder="Write your message">'+esc(c.body||"")+'</textarea></label>'+
+    goalAttachUI(c)+
     '<label class="mUrg"><input type="checkbox" id="mUrgent"'+(c.urgent?' checked':'')+'> <span><b>Mark as urgent</b> <span class="muted small">Shows first, with a red Urgent tag</span></span></label>'+
     '<p class="muted small" style="margin:6px 0 0">For athletes under 18, their connected parents are copied in automatically, and BCC isn\'t used.</p>'+
     '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="msgSend">Send</button></div>'); }
+/* goals + plan inside messages: attach a goal snapshot (and its next 7 days of plan) */
+const GA_RE = /\n*\[\[goal:([A-Za-z0-9+/=]+)\]\]\s*$/;
+function gaEnc(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
+function gaDec(b){ try { return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch(e) { return null; } }
+function msgSplit(body){ const m = String(body||"").match(GA_RE); return m ? {text: String(body).replace(GA_RE, ""), goal: gaDec(m[1])} : {text: String(body||""), goal: null}; }
+function goalSnap(g, withPlan){ const pr = goalProgress(g), info = playerInfo(g.owner_uid, g.tid, g.pid), t0 = today(), t7 = dISO(new Date(dParse(t0).getTime() + 7*864e5));
+  return {id:g.id, title:g.title, kind:g.kind, term:g.term||"short", due:g.due_date||"", pct:pr.pct, label:pr.label, who:info.name||"", o:g.owner_uid, t:g.tid, p:g.pid,
+    plan: withPlan ? (g.plan||[]).filter(x => x.d >= t0 && x.d <= t7).slice(0, 20).map(x => ({d:x.d, text:x.text, done: taskPct(x) >= 100, m: !!x.milestone})) : []}; }
+function goalSnapCard(G, act){ if (!G) return ''; const mine = goalsAll().some(x => x.id === G.id);
+  return '<div class="mGoal"><div class="row" style="gap:8px;align-items:flex-start"><span style="font-size:20px">🎯</span><div class="grow" style="min-width:0"><b>'+esc(G.title||"Goal")+'</b><div class="muted small">'+(G.kind==="stat" ? '📊 Stat' : '🏀 Practice')+' · '+(G.term==="long" ? 'Long term' : 'Short term')+(G.who ? ' · '+esc(G.who) : '')+(G.due ? ' · by '+dNice(G.due) : '')+'</div></div><b>'+(+G.pct||0)+'%</b></div>'+
+    '<div class="bar" style="margin:8px 0 4px"><i style="width:'+(+G.pct||0)+'%"></i></div>'+(G.label ? '<div class="muted small">'+esc(G.label)+'</div>' : '')+
+    ((G.plan||[]).length ? '<div class="mPlan"><div class="small" style="font-weight:700;margin:8px 0 4px">📅 Plan · next 7 days</div>'+G.plan.map(x => '<div class="small">'+(x.m ? '🎯' : x.done ? '✅' : '⬜')+' <span class="muted">'+dNice(x.d)+'</span> · '+esc(x.text)+'</div>').join("")+'</div>' : '')+
+    (act ? '<button class="btn sm ghost" data-act="msgGoalRm" style="margin-top:8px">Remove goal</button>' : mine ? '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="msgGoalOpen" data-id="'+esc(G.id)+'">Open goal</button><button class="btn sm" data-act="goPlan" data-o="'+esc(G.o)+'" data-t="'+esc(G.t)+'" data-p="'+esc(G.p)+'" data-g="'+esc(G.id)+'">📅 Open plan</button></div>' : '')+'</div>'; }
+function goalAttachUI(c){ if (c.goal) return '<div class="mLab" style="width:auto;margin:8px 0 4px">Goal &amp; plan</div>'+goalSnapCard(c.goal, true);
+  const gs = goalsAll().filter(g => g.status !== "archived");
+  if (!c.showGoal) return '<button class="btn sm ghost" data-act="msgGoal" style="margin:6px 0">🎯 Add a goal / plan</button>';
+  return '<div class="mExt"><div class="mLab" style="margin-bottom:6px">🎯 Add a goal &amp; plan to this message</div>'+(gs.length ?
+    '<select id="mGoalSel" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px">'+goalSort(gs).map(g => { const i = playerInfo(g.owner_uid,g.tid,g.pid); return '<option value="'+esc(g.id)+'">'+esc(g.title)+(i.name ? ' · '+esc(i.name) : '')+'</option>'; }).join("")+'</select>'+
+    '<label class="mUrg"><input type="checkbox" id="mGoalPlan" checked> <span class="small">Include the plan for the next 7 days</span></label>'+
+    '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm red" data-act="msgGoalAdd">Add goal</button><button class="btn sm" data-act="msgGoalNew">＋ New goal</button><button class="btn sm ghost" data-act="msgGoalCancel">Cancel</button></div>'
+    : '<p class="muted small" style="margin:0 0 8px">You have no goals yet.</p><div class="row" style="gap:6px"><button class="btn sm red" data-act="msgGoalNew">＋ New goal</button><button class="btn sm ghost" data-act="msgGoalCancel">Cancel</button></div>')+'</div>'; }
 function extAdder(c){ if (!c.showExt) return '<button class="btn sm ghost" data-act="msgExt" style="margin:2px 6px 6px 0">＋ Add by email + code</button>';
   return '<div class="mExt"><div class="mLab" style="margin-bottom:4px">Someone outside your team, club or organization</div>'+
     '<div class="row" style="gap:6px;flex-wrap:wrap"><input id="mExtEmail" type="email" autocomplete="off" placeholder="Their email" value="'+esc(c.extEmail||"")+'" style="flex:2 1 170px"><input id="mExtCode" autocomplete="off" autocapitalize="characters" placeholder="Their code (AL-…)" value="'+esc(c.extCode||"")+'" style="flex:1 1 120px"><button class="btn sm red" data-act="msgAddExt">Add</button></div>'+
@@ -4681,7 +4704,7 @@ document.addEventListener("click", async ev => {
       else if (!old) g.plan = [{id:goalUid()+"m", d:due, text:"🎯 Goal day: "+title, milestone:true, done:false}];
       else { g.plan = (old.plan||[]).map(x => x.milestone && x.d === old.due_date ? {...x, d:due, text:"🎯 Goal day: "+title} : x); if (!g.plan.some(x => x.milestone)) g.plan.push({id:goalUid()+"m", d:due, text:"🎯 Goal day: "+title, milestone:true, done:false}); }
       if (old) { g.edited_at = new Date().toISOString(); g.edited_by = AUTH ? acctName() : ""; }
-      el.disabled = true; try { await goalSave(g); closeModal(); toast(old && !tpl ? "Goal updated" : tpl ? "Goal saved with a "+(g.plan||[]).filter(x=>!x.milestone).length+"-step plan" : "Goal saved"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
+      el.disabled = true; try { await goalSave(g); closeModal(); if (!old && MSGC && MSGC.resume) { MSGC.resume = false; const ng = goalsAll().filter(x => x.title === title && x.tid === g.tid && x.pid === g.pid).pop() || g; MSGC.goal = goalSnap(ng, true); if (!String(MSGC.subject||"").trim()) MSGC.subject = "Goal: "+title; msgComposeModal(); toast("Goal saved and added to your message"); break; } toast(old && !tpl ? "Goal updated" : tpl ? "Goal saved with a "+(g.plan||[]).filter(x=>!x.milestone).length+"-step plan" : "Goal saved"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "goalDone": { const g = goalsAll().find(x => x.id === d.id); if (!g) break; try { await goalSave({...g, status: g.status === "done" ? "active" : "done"}); toast(g.status === "done" ? "Reopened" : "🎉 Goal reached!"); render(); } catch(e) { toast(e.message); } break; }
     case "goalDel": { if (!confirm("Delete this goal and its plan?")) break; try { await goalDelete(d.id); toast("Deleted"); render(); } catch(e) { toast(e.message); } break; }
     case "planMon": { const [y,m] = (PLANMON || today().slice(0,7)).split("-").map(Number); const nd = new Date(y, m-1 + (+d.v), 1); PLANMON = nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0"); render(); break; }
@@ -4701,6 +4724,13 @@ document.addEventListener("click", async ev => {
         MSGC.subject = /^re:/i.test(m.subject||"") ? m.subject : "Re: "+(m.subject||""); } }
       msgComposeModal(); break; }
     case "msgRm": if (MSGC) { msgSaveDraft(); MSGC[d.k] = MSGC[d.k].filter(x => x !== d.v); msgComposeModal(); } break;
+    case "msgGoal": if (MSGC) { msgSaveDraft(); MSGC.showGoal = true; if (NET_ON()) goalsLoad(false); msgComposeModal(); } break;
+    case "msgGoalCancel": if (MSGC) { msgSaveDraft(); MSGC.showGoal = false; msgComposeModal(); } break;
+    case "msgGoalRm": if (MSGC) { msgSaveDraft(); MSGC.goal = null; msgComposeModal(); } break;
+    case "msgGoalAdd": if (MSGC) { msgSaveDraft(); const sel = $("#mGoalSel"), g = sel && goalsAll().find(x => x.id === sel.value); if (!g) { toast("Pick a goal"); break; }
+      MSGC.goal = goalSnap(g, !!($("#mGoalPlan")||{}).checked); MSGC.showGoal = false; if (!String(MSGC.subject||"").trim()) MSGC.subject = "Goal: "+g.title; msgComposeModal(); } break;
+    case "msgGoalNew": if (MSGC) { msgSaveDraft(); MSGC.showGoal = false; MSGC.resume = true; goalModal(null, null); const cb = document.querySelector('#modal .sheetBtns [data-act="close"]'); if (cb) { cb.dataset.act = "msgBack"; cb.textContent = "Back to message"; } } break;
+    case "msgGoalOpen": { const g = goalsAll().find(x => x.id === d.id); if (!g) { toast("You don't have access to this goal"); break; } closeModal(); GOAL_OPEN.add(g.id); go("goals", {o:g.owner_uid, t:g.tid, p:g.pid}); break; }
     case "msgExt": if (MSGC) { msgSaveDraft(); MSGC.showExt = true; msgComposeModal(); setTimeout(() => { const i = $("#mExtEmail"); if (i) i.focus(); }, 50); } break;
     case "msgAddExt": if (MSGC) { msgSaveDraft(); const em = String(MSGC.extEmail||"").trim(), cd = String(MSGC.extCode||"").trim(); if (!em || !cd) { toast("Enter their email and code"); break; } el.disabled = true;
       try { const r = await restApi("rpc/contact_add", {method:"POST", body:JSON.stringify({p_email:em, p_code:cd})}); INBOX.contacts = (INBOX.contacts||[]).filter(x => x.user_id !== r.user_id).concat([r]); INBOX.cAt = Date.now();
@@ -4712,11 +4742,11 @@ document.addEventListener("click", async ev => {
         const href = "mailto:"+enc(em)+"?subject="+enc("Connect with me on AL Sports Media")+"&body="+enc(body);
         modal('<h3>Connect request saved</h3><p class="small">'+esc(em)+' will see your request under Messages when they sign in with that email.</p><p class="muted small">Let them know by email. Your app opens with the message ready to send.</p><div class="sheetBtns"><button class="btn" data-act="msgBack">Back to message</button><a class="btn red" href="'+href+'" target="_blank" rel="noopener" style="text-decoration:none">✉️ Open email app</a></div>'); }
       catch(e) { toast(e.message); } break; }
-    case "msgBack": if (MSGC) msgComposeModal(); else closeModal(); break;
+    case "msgBack": if (MSGC) { MSGC.resume = false; msgComposeModal(); } else closeModal(); break;
     case "connResp": { const ok = d.v === "1"; INBOX.reqs = (INBOX.reqs||[]).filter(x => x.id !== d.id); render(); try { await restApi("rpc/contact_respond", {method:"POST", body:JSON.stringify({p_id:d.id, p_accept:ok})}); INBOX.contacts = null; toast(ok ? "Connected: you can message each other now" : "Request declined"); } catch(e) { toast(e.message); } break; }
     case "msgCc": if (MSGC) { msgSaveDraft(); MSGC.showCc = true; msgComposeModal(); } break;
-    case "msgSend": if (MSGC) { msgSaveDraft(); const c = MSGC; if (!c.to.length && !c.cc.length && !c.bcc.length) { toast("Add at least one person"); break; } if (!String(c.body||"").trim()) { toast("Write a message"); break; } el.disabled = true;
-      try { const r = await restApi("rpc/inbox_send", {method:"POST", body:JSON.stringify({p_subject:c.subject||"", p_body:c.body, p_urgent:!!c.urgent, p_to:c.to, p_cc:c.cc, p_bcc:c.bcc, p_name:acctName()})}); MSGC = null; closeModal(); toast("Sent"+(r && r.parents_added ? " · parents copied in" : "")); await inboxLoad(true); render(); }
+    case "msgSend": if (MSGC) { msgSaveDraft(); const c = MSGC; if (!c.to.length && !c.cc.length && !c.bcc.length) { toast("Add at least one person"); break; } if (!String(c.body||"").trim()) { if (c.goal) c.body = "🎯 "+(c.goal.title||"Goal"); else { toast("Write a message"); break; } } el.disabled = true;
+      try { const r = await restApi("rpc/inbox_send", {method:"POST", body:JSON.stringify({p_subject:c.subject||"", p_body:String(c.body||"").trim()+(c.goal ? "\n\n[[goal:"+gaEnc(c.goal)+"]]" : ""), p_urgent:!!c.urgent, p_to:c.to, p_cc:c.cc, p_bcc:c.bcc, p_name:acctName()})}); MSGC = null; closeModal(); toast("Sent"+(r && r.parents_added ? " · parents copied in" : "")); await inboxLoad(true); render(); }
       catch(e) { el.disabled = false; toast("Couldn't send: "+e.message); } } break;
     case "taskOpen": closeModal(); taskModal(d.g, d.t); break;
     case "rpDay": el.classList.toggle("on"); rpPreview(); break;
