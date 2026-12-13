@@ -314,6 +314,7 @@ body:not(.live) .card.plays .playCtl{top:calc(var(--topH,64px) + var(--boxH,0px)
 #tGoal,#tText,#invCode,#clCode,#chatIn{background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;min-height:42px}
 .wGame .wScore{font-size:30px;font-weight:600;white-space:nowrap}.wGame .wScore .muted{margin:0 4px}
 .wP .stks .stk b{font-size:14px}
+.uCode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 2px}.uCode b{font-family:Oswald,Impact,sans-serif;font-size:18px;letter-spacing:.08em;color:var(--red2)}.uCode .btn{padding:3px 10px;min-height:0}
 .acctType{display:flex;align-items:center;gap:8px;margin-top:8px}.acctType .pill{font-size:14px;padding:3px 12px}
 .wTopH{margin:14px 2px 0;font-family:Oswald,Impact,sans-serif;font-size:15px;letter-spacing:.06em;text-transform:uppercase;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.wTopH .muted{font-family:Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;font-weight:500}
 button.wP{text-align:left;color:inherit;border:1px solid transparent;width:100%;cursor:pointer}button.wP:hover{border-color:var(--red)}
@@ -1111,10 +1112,12 @@ async function viewCodePublish(tid, vc){ const t = S.teams[tid];
 function vcFind(tid, type, key){ return ((S.teams[tid]||{}).viewCodes||[]).find(v => v.type === type && v.key === key); }
 function vcLabel(type, key, g){ if (type === "game") return (g ? (g.ha==="away"?"@ ":"vs ")+(g.opp||"Opponent")+(g.date ? " · "+fmtDate(g.date) : "") : "Game"); const [y, se] = String(key).split("|"); return type === "season" ? [y, se || "Season not set"].filter(Boolean).join(" · ") : (y || "No year"); }
 // one row of buttons: View-only code for this game / this season / this year
-function viewCodeBar(tid, g, yearKey, seasonKey){ if (FOLLOW || viewOnly) return '';
+function viewCodeBar(tid, g, yearKey, seasonKey, allBtn){ if (FOLLOW || viewOnly) return '';
   const b = (type, key, txt) => { if (key == null) return ''; const vc = vcFind(tid, type, key); return '<button class="vcBtn'+(vc && vc.on ? ' on' : '')+'" data-act="viewCode" data-tid="'+esc(tid)+'" data-type="'+type+'" data-key="'+esc(key)+'"'+(g ? ' data-gid="'+esc(g.id)+'"' : '')+'>'+txt+(vc ? ' <b>'+esc(vc.code)+'</b>' : '')+'</button>'; };
-  const parts = b("game", g ? g.id : null, "This game")+b("season", seasonKey, "This season")+b("year", yearKey, "This year");
-  return parts ? '<div class="vcBar"><span class="vcL">👁 View-only code</span>'+parts+'</div>' : ''; }
+  const t = S.teams[tid] || {}, sLbl = seasonKey ? vcLabel("season", seasonKey) : "", yLbl = yearKey || "";
+  const parts = (allBtn ? '<button class="vcBtn'+(t.live && t.live.on ? ' on' : '')+'" data-act="liveShareT" data-id="'+esc(tid)+'">All games'+(t.live ? ' <b>'+esc(t.live.code)+'</b>' : '')+'</button>' : '')+
+    b("game", g ? g.id : null, "This game")+b("season", seasonKey, g ? "This season" : "Season "+sLbl)+b("year", yearKey, g ? "This year" : "Year "+yLbl);
+  return parts ? '<div class="vcBar"><span class="vcL">👁 Share a view-only code</span>'+parts+'</div>' : ''; }
 function viewCodeModal(tid, type, key, gid){ const t = S.teams[tid]; if (!t) return; const g = gid ? S.games[gid] : null, vc = vcFind(tid, type, key), label = vc ? vc.label : vcLabel(type, key, g ? {...g, id:gid} : null), what = type === "game" ? "this game" : type === "season" ? "this season" : "this year";
   let h = '<h3>👁 View-only code</h3><p class="muted small" style="margin-top:0"><b>'+esc(t.name)+' · '+esc(label)+'</b><br>Friends and family type this code in the app (<b>Follow</b> on Home) or open the link to watch '+what+' live: box scores, player stats and plays. They can\'t change anything.</p>';
   if (!LIVE_NET) h += '<div class="banner">View-only codes are sent from the <b>iPhone app</b> or the web app. This claude.ai version can\'t send live updates.</div>';
@@ -1281,11 +1284,14 @@ function signInModal(step, email, create){
   setTimeout(() => { const i = $("#siCode") || (SI_CREATE && $("#siNameIn") && !$("#siNameIn").value ? $("#siNameIn") : $("#siEmailIn")); if (i) i.focus(); }, 60);
 }
 let SI_CREATE = false, SI_NAME = "";
+function userCodeLine(){ if (!AUTH) return '';
+  return '<div class="uCode">'+(ACCT.code ? '<span class="muted small">Your code</span><b>'+esc(ACCT.code)+'</b><button class="btn sm ghost" data-act="codeCopy">Copy</button>'+(navigator.share ? '<button class="btn sm ghost" data-act="codeShare">Share</button>' : '') : '<span class="muted small">Your code: loading…</span>')+'</div>'+
+    (ACCT.code ? '<div class="muted small" style="margin-top:2px">Share your email and this code so people outside your team can message you or connect with you.</div>' : ''); }
 function accountCard(){
   if (!LIVE_NET) return "";
   if (!AUTH) return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:700">Not signed in</div><div class="muted small">Your stats are saved on this device. Sign in (free, optional) to keep them in the cloud and on all your devices.</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="signIn">Sign in</button><button class="btn red sm" data-act="signUp">Create account</button></div></div></div>';
   const when = SYNC.lastAt ? new Date(SYNC.lastAt).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "";
-  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="muted small">'+esc(AUTH.email||"")+'</div><div class="muted small">'+(SYNC.err ? '⚠️ Not synced: '+esc(SYNC.err) : SYNC.q.size ? 'Saving to the cloud…' : '☁️ Synced'+(when ? ' · '+when : ''))+' · Plan: <b>'+esc(PLAN_NAMES[planNow()])+'</b></div></div></div>'+
+  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="muted small">'+esc(AUTH.email||"")+'</div>'+userCodeLine()+'<div class="muted small">'+(SYNC.err ? '⚠️ Not synced: '+esc(SYNC.err) : SYNC.q.size ? 'Saving to the cloud…' : '☁️ Synced'+(when ? ' · '+when : ''))+' · Plan: <b>'+esc(PLAN_NAMES[planNow()])+'</b></div></div></div>'+
     '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="syncNow">🔄 Sync now</button><button class="btn sm" data-act="signOut">Sign out</button></div>'+
     (ACCT.admin ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span class="pill live">⭐ Super account</span><button class="btn red sm" data-act="go" data-v="admin">Manage accounts &amp; plans</button></div>' : '')+'</div>';
 }
@@ -1309,6 +1315,7 @@ async function acctRefresh(){
     const rows = await restApi("entitlements?select=plan,expires_at,source") || [];
     const r = rows[0]; ACCT.plan = r ? {plan:r.plan, expires: r.expires_at ? Date.parse(r.expires_at) : null, src:r.source} : null;
     ACCT.admin = !!(await restApi("rpc/is_admin", {method:"POST", body:"{}"}));
+    try { ACCT.code = await restApi("rpc/my_user_code", {method:"POST", body:"{}"}) || ACCT.code; } catch(e) {}
     Object.entries(S.teams).forEach(([tid, t]) => { if (t.live && t.live.code && t.live.secret) restApi("rpc/team_code_set", {method:"POST", body:JSON.stringify({p_code:t.live.code, p_secret:t.live.secret, p_tid:tid, p_team_name:t.name||""})}).catch(() => {}); });
     connLoad(true); goalsLoad(true);
     try { localStorage.setItem("alsm-acct", JSON.stringify(ACCT)); } catch(e) {}
@@ -3085,7 +3092,8 @@ function vBoxAll(c){ // every game in the chosen team / year / season, added tog
     '<label><span class="lab">Season</span><select data-chg="boxSeason"><option value="all">All seasons</option>'+seasons.map(x=>'<option value="'+esc(x)+'"'+(x===boxSeason?" selected":"")+'>'+(x?esc(x):"Not set")+'</option>').join("")+'</select></label>'+
     '<label><span class="lab">Team</span><select data-chg="boxTeam">'+teams.map(([k,x])=>'<option value="'+k+'"'+(k===tid?" selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label>'+
     '<label><span class="lab">Game</span><select data-chg="boxGame"><option value="__all" selected>All (combined)</option>'+inSet.map(x=>'<option value="'+x.id+'">'+(x.status==="live"?"LIVE ":result(x)+" ")+(x.ha==="away"?"@ ":"vs ")+esc(x.opp)+' · '+esc(fmtDate(x.date).replace(/, \d{4}$/,""))+'</option>').join("")+'</select></label></div>'+boxTools(tid, null);
-  h += statusBanner() + viewCodeBar(tid, null, boxYear === "all" ? null : boxYear, boxYear === "all" || boxSeason === "all" ? null : boxYear+"|"+boxSeason);
+  { const latest = all.slice().sort(byRecent)[0], yk = boxYear !== "all" ? boxYear : (latest ? gYear(latest) : null), sg = all.filter(x => gYear(x) === yk).sort(byRecent)[0], sk = yk == null ? null : yk+"|"+(boxSeason !== "all" && boxYear !== "all" ? boxSeason : (sg ? gSeason(sg) : ""));
+    h += statusBanner() + viewCodeBar(tid, null, yk, sk, true); }
   if (!fin.length) return h + '<div class="card empty">No finished games in '+esc(label)+'.</div>';
   h += tiles([[sm.overall,"Record"],[fin.length,"Games"],[one(sm.ppg),"Points / G"],[one(sm.papg),"Opp Points / G"],[sm.home,"Home"],[sm.away,"Away"]]);
   h += '<div class="sect"><h2>Combined Box Score</h2><div class="seg" style="padding:3px"><button class="'+(!avg?"on":"")+'" data-act="smode" data-m="tot" style="padding:6px 10px">Totals</button><button class="'+(avg?"on":"")+'" data-act="smode" data-m="avg" style="padding:6px 10px">Per Game</button></div></div>';
@@ -3556,7 +3564,7 @@ function buyBtns(k){
 function planStatus(){
   if (!LIVE_NET) return "";
   const mine = planNow(), native = !!storePlugin(), lim = gameLimit(), used = Object.keys(S.games).length, gl = Math.max(0, lim - used);
-  return '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow">'+(AUTH ? '<h2 style="font-size:22px;margin-bottom:2px">Manage account &amp; plan</h2><div class="muted small">'+esc(AUTH.name ? AUTH.name+' · ' : '')+esc(AUTH.email||'')+'</div><div class="acctType"><span class="muted small">Account type</span><span class="pill live">'+esc(PLAN_NAMES[mine])+'</span></div>' : '<div class="muted small">Your plan</div><div class="disp" style="font-size:22px">'+PLAN_NAMES[mine]+'</div>')+
+  return '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow">'+(AUTH ? '<h2 style="font-size:22px;margin-bottom:2px">Manage account &amp; plan</h2><div class="muted small">'+esc(AUTH.name ? AUTH.name+' · ' : '')+esc(AUTH.email||'')+'</div>'+userCodeLine()+'<div class="acctType"><span class="muted small">Account type</span><span class="pill live">'+esc(PLAN_NAMES[mine])+'</span></div>' : '<div class="muted small">Your plan</div><div class="disp" style="font-size:22px">'+PLAN_NAMES[mine]+'</div>')+
     (isFinite(lim) ? '<div class="muted small">'+Math.min(used, lim)+' of '+lim+' games added'+(gl ? ' · '+gl+' left' : '')+' · '+Object.keys(S.teams).length+' of '+teamLimit()+' team'+(teamLimit()===1?'':'s')+'</div>' : '<div class="muted small">Games and teams: customized for your plan</div>')+'</div>'+
     (native ? '<button class="btn sm" data-act="restore">Restore purchases</button>'+(mine !== "free" ? '<button class="btn sm ghost" data-act="manageSubs">Manage</button>' : '') : '')+
     (!AUTH ? '<button class="btn sm '+(native ? 'ghost' : 'red')+'" data-act="signIn">Sign in</button>' : '')+'</div>'+
@@ -4584,6 +4592,8 @@ document.addEventListener("click", async ev => {
       catch(e) { delete t.live; toast("Couldn't create the code: "+e.message); }
       liveShareModal(d.id); render(); break; }
     case "liveCopy": copyText(d.v, "Copied"); break;
+    case "codeCopy": if (ACCT.code) copyText(ACCT.code, "Code copied"); break;
+    case "codeShare": if (ACCT.code) { try { await navigator.share({title:"My AL Sports Media code", text:"Connect with me on AL Sports Media Basketball Stats: "+(AUTH.email||"")+" · code "+ACCT.code}); } catch(e) {} } break;
     case "viewCode": viewCodeModal(d.tid, d.type, d.key, d.gid); break;
     case "vcCreate": { const t = S.teams[d.tid]; if (!t) break; el.disabled = true; const g = d.gid ? S.games[d.gid] : null;
       const vc = {code:liveNewCode(), secret:liveNewSecret(), on:true, type:d.type, key:d.key, label:vcLabel(d.type, d.key, g ? {...g, id:d.gid} : null)};
@@ -4737,7 +4747,9 @@ document.addEventListener("click", async ev => {
       catch(e) { toast("Transfer failed: "+e.message); } finally { el.disabled = false; } break; }
     case "signIn": signInModal(null, null, false); break;
     case "signUp": signInModal(null, null, true); break;
-    case "acctMenu": { const open = document.querySelector('#modal .acctCard'); closeModal(); if (open) break; modal('<h3>Your account</h3>'+accountCard()+'<div class="sheetBtns"><button class="btn" data-act="close">Close</button><button class="btn red" data-act="goPlans">Manage account &amp; plan</button></div>'); break; }
+    case "acctMenu": { const open = document.querySelector('#modal .acctCard'); closeModal(); if (open) break;
+      if (AUTH && LIVE_NET && !ACCT.code) restApi("rpc/my_user_code", {method:"POST", body:"{}"}).then(c => { if (c) { ACCT.code = c; const u = document.querySelector('#modal .uCode'); if (u) u.outerHTML = userCodeLine(); } }).catch(() => {});
+      modal('<h3>Your account</h3>'+accountCard()+'<div class="sheetBtns"><button class="btn" data-act="close">Close</button><button class="btn red" data-act="goPlans">Manage account &amp; plan</button></div>'); break; }
     case "siSend": { const em = (($("#siEmailIn")||{}).value||"").trim().toLowerCase(); SI_NAME = (($("#siNameIn")||{}).value||"").trim().replace(/\s+/g," ").slice(0,60); if (SI_CREATE && !SI_NAME) { toast("Enter your name"); $("#siNameIn").focus(); break; } if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast("Enter your email address"); break; } el.disabled = true;
       try { await authApi("otp", {email:em, create_user:true, ...(SI_NAME ? {data:{full_name:SI_NAME}} : {})}); signInModal("code", em); } catch(e) { el.disabled = false; toast(/rate|limit|seconds/i.test(e.message) ? "Please wait a minute before asking for another code" : "Couldn't send the code: "+e.message); } break; }
     case "siVerify": { const em = ($("#siEmail")||{}).value, code = (($("#siCode")||{}).value||"").replace(/\D/g,""); if (code.length < 6) { toast("Enter the 6-digit code"); break; } el.disabled = true;
