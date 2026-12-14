@@ -1154,6 +1154,7 @@ function highlightsBlock(gid){ if (!LIVE_NET) return ''; const c = HL[gid]; if (
     (AUTH ? '<button class="btn sm red" data-act="hlAdd" data-gid="'+esc(gid)+'">＋ Add highlight</button>' : '')+'</div>'+
     (L.length ? '<div class="hlList">'+L.map(h => '<div class="hlRow"><a href="'+esc(h.url)+'" target="_blank" rel="noopener noreferrer" class="grow hlA"><span class="hlPlay">▶</span><span class="hlT"><b>'+esc(h.label || glHost(h.url) || "Highlight")+'</b><span class="muted small">'+(h.is_public === false ? '🔒 Private · ' : '')+esc(glHost(h.url))+(h.added_name ? ' · added by '+esc(h.added_name) : '')+'</span></span></a>'+
         (h.can_delete || h.mine ? '<button class="iconbtn" data-act="hlVis" data-id="'+esc(h.id)+'" data-gid="'+esc(gid)+'" data-v="'+(h.is_public === false ? 1 : 0)+'" title="'+(h.is_public === false ? 'Private: tap to make it public' : 'Public: tap to make it private')+'" aria-label="Change who can see it">'+(h.is_public === false ? '🔒' : '🌐')+'</button>' : '')+
+        (!h.mine && AUTH ? '<button class="iconbtn" data-act="repOpen" data-kind="highlight" data-ref="'+esc(h.id)+'" data-about="" data-ex="'+esc(h.url)+'" title="Report" aria-label="Report">🚩</button>' : '')+
         (h.can_delete || h.mine ? '<button class="iconbtn" data-act="hlDel" data-id="'+esc(h.id)+'" data-gid="'+esc(gid)+'" aria-label="Remove highlight" title="Remove">✕</button>' : '')+'</div>').join("")+'</div>'
       : '<p class="muted small" style="margin:8px 0 0">'+(c && c.list ? 'No highlights yet.' : 'Loading…')+(AUTH ? ' Add the link to the full game video and any highlight video links (YouTube, Hudl, Instagram…). Players, parents and coaches on this team can add them.' : ' Sign in to add highlights if you\'re on this team.')+'</p>')+'</div>'; }
 function gameLinkModal(gid){ const g = S.games[gid]; if (!g) return; const l = g.link || {};
@@ -1265,7 +1266,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.6";
+const APP_VERSION = "3.7";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -2147,7 +2148,7 @@ function vThread(c){ if (!NET_ON()) return vInbox(); inboxLoad(false); const k =
   const unread = t.msgs.filter(m => m.box === "in" && !m.read_at); if (unread.length) setTimeout(() => thrMarkRead(unread), 300);
   const pins = t.msgs.filter(m => m.pin != null).sort((a,b) => a.pin - b.pin || String(a.created_at).localeCompare(String(b.created_at)));
   let h = '<div class="card"><div class="row" style="gap:10px;align-items:center"><span class="thrAv big">'+(t.group ? '👥' : esc((t.name||"?").charAt(0).toUpperCase()))+'</span><div class="grow" style="min-width:0"><h2 style="font-size:20px;margin:0">'+esc(t.name)+'</h2><div class="muted small">'+
-    (g ? (g.members||[]).length+' people · '+esc((g.members||[]).map(x => x.id === me ? 'You' : x.name).join(", ")) : t.msgs.length+' message'+(t.msgs.length===1?'':'s'))+'</div></div>'+(g ? '<button class="btn sm" data-act="grpEdit" data-id="'+esc(g.id)+'">⚙︎ Group</button>' : '')+'</div></div>';
+    (g ? (g.members||[]).length+' people · '+esc((g.members||[]).map(x => x.id === me ? 'You' : x.name).join(", ")) : t.msgs.length+' message'+(t.msgs.length===1?'':'s'))+'</div></div>'+(g ? '<button class="btn sm" data-act="grpEdit" data-id="'+esc(g.id)+'">⚙︎ Group</button><button class="btn sm ghost" data-act="repOpen" data-kind="other" data-ref="'+esc(k)+'" data-about="" data-ex="'+esc(t.name)+'">🚩</button>' : thrPeople(k).length === 1 ? '<button class="btn sm ghost" data-act="repOpen" data-kind="user" data-ref="'+esc(k)+'" data-about="'+esc(thrPeople(k)[0])+'" data-ex="'+esc(t.name)+'" title="Report">🚩</button><button class="btn sm ghost" data-act="blockUser" data-u="'+esc(thrPeople(k)[0])+'" data-n="'+esc(t.name)+'" title="Block">⛔</button>' : '')+'</div></div>';
   if (pins.length) h += '<div class="card thrPins"><h3 style="margin:0 0 6px">📌 Pinned · most important first</h3>'+pins.map((m, i) => { const x = msgSplit(m.body);
     return '<div class="thrPin"><b class="thrRank">'+(i+1)+'</b><div class="grow" style="min-width:0"><div class="small"><b>'+esc(m.sender === me ? 'You' : m.sender_name||'')+'</b> <span class="muted">'+msgWhen(m.created_at)+'</span></div><div class="small thrPinTx">'+(x.goal ? '🎯 '+esc(x.goal.title)+' · ' : '')+esc(x.text.slice(0,160))+'</div></div>'+
       '<button class="iconbtn" data-act="pinMove" data-id="'+esc(m.id)+'" data-k="'+esc(k)+'" data-d="-1"'+(i===0?' disabled':'')+' aria-label="More important">↑</button><button class="iconbtn" data-act="pinMove" data-id="'+esc(m.id)+'" data-k="'+esc(k)+'" data-d="1"'+(i===pins.length-1?' disabled':'')+' aria-label="Less important">↓</button><button class="iconbtn" data-act="pinTog" data-id="'+esc(m.id)+'" data-k="'+esc(k)+'" title="Unpin" aria-label="Unpin">✕</button></div>'; }).join("")+'</div>';
@@ -2186,7 +2187,7 @@ function msgOpenModal(m){ const rec = m.recipients||[], line = (k, lab) => { con
     line("to","To")+line("cc","CC")+line("bcc","BCC")+(m.box === "in" && m.my_kind === "bcc" ? '<div class="muted small">You were BCC\'d: the others can\'t see you got this.</div>' : '')+
     '<div class="mBody">'+esc(msgSplit(m.body).text)+'</div>'+goalSnapCard(msgSplit(m.body).goal, false, m.id)+'<button class="btn sm" data-act="thrOpen" data-k="'+esc(thrKey(m))+'" style="margin-top:8px">💬 See the whole conversation'+(m.group_name ? ' in '+esc(m.group_name) : '')+'</button>'+
     '<div class="sheetBtns" style="flex-wrap:wrap">'+(m.box === "in" ? '<button class="btn" data-act="msgReply" data-id="'+esc(m.id)+'">↩︎ Reply</button>'+(rec.filter(r => r.kind !== "bcc").length > 1 ? '<button class="btn" data-act="msgReply" data-id="'+esc(m.id)+'" data-all="1">↩︎ Reply all</button>' : '')+'<button class="btn" data-act="msgUnread" data-id="'+esc(m.id)+'">Mark unread</button>' : '')+
-    '<button class="btn ghost" data-act="msgDel" data-id="'+esc(m.id)+'" style="color:var(--red2)">Delete</button><button class="btn red" data-act="close">Close</button></div>'); }
+    (m.box === "in" ? '<button class="btn ghost" data-act="repOpen" data-kind="message" data-ref="'+esc(m.id)+'" data-about="'+esc(m.sender)+'" data-ex="'+esc(String(m.body||"").slice(0,300))+'">🚩 Report</button><button class="btn ghost" data-act="blockUser" data-u="'+esc(m.sender)+'" data-n="'+esc(m.sender_name||"")+'">⛔ Block</button>' : '')+'<button class="btn ghost" data-act="msgDel" data-id="'+esc(m.id)+'" style="color:var(--red2)">Delete</button><button class="btn red" data-act="close">Close</button></div>'); }
 let MSGC = null; // compose state
 function msgComposeModal(){ const c = MSGC, P = INBOX.contacts || [], nm = id => { const x = P.find(y => y.user_id === id); return x ? (x.name || (x.email||"").split("@")[0]) : "Someone"; };
   const field = (k, lab) => '<div class="mFld"><span class="mLab">'+lab+'</span><div class="mChips">'+c[k].map(id => '<span class="mChip">'+esc(nm(id))+'<button data-act="msgRm" data-k="'+k+'" data-v="'+esc(id)+'" aria-label="Remove">×</button></span>').join("")+
@@ -2421,7 +2422,7 @@ function vVision(c){
   const tabs = '<div class="seg vbTabs">'+[["video","🎬 Highlights"],["note","📝 Notes"],["sketch","✏️ Board"]].map(([k,l]) => '<button class="'+(VB.tab===k?'on':'')+'" data-act="vbTab" data-v="'+k+'">'+l+'</button>').join("")+'</div>';
   if (c.code || c.u) { const V = VB.view; if (!V || V.key !== (c.code||c.u)) { VB.view = {key:c.code||c.u, items:null}; (async () => { try { if (c.code) { const r = await liveRpc("vision_public", {p_code:c.code}); VB.view.name = r && r.name; VB.view.items = (r && r.items) || null; if (!r) VB.view.err = "That board link isn't valid."; }
         else { VB.view.items = await restApi("rpc/vision_team_items", {method:"POST", body:JSON.stringify({p_user:c.u})}) || []; VB.view.name = c.name; } } catch(e) { VB.view.err = e.message; VB.view.items = []; } render(); })(); }
-    const W = VB.view; return '<div class="card vbHead"><h2 style="font-size:22px;margin:0">🌟 '+esc((W && W.name) || c.name || "Vision Board")+'</h2><div class="muted small">'+(c.code ? 'Public vision board · view only' : 'Shared with the team · view only')+'</div></div>'+tabs+
+    const W = VB.view; return '<div class="card vbHead"><h2 style="font-size:22px;margin:0">🌟 '+esc((W && W.name) || c.name || "Vision Board")+'</h2><div class="muted small">'+(c.code ? 'Public vision board · view only' : 'Shared with the team · view only')+(AUTH ? ' · <button class="linkBtn" data-act="repOpen" data-kind="vision" data-ref="'+esc(c.code||c.u)+'" data-about="'+esc(c.u||"")+'" data-ex="">🚩 Report</button>' : '')+'</div></div>'+tabs+
       (W && W.err ? '<div class="banner warn">'+esc(W.err)+'</div>' : !W || !W.items ? '<div class="card muted small">Loading…</div>' : vbItemsHTML(W.items, VB.tab, false)); }
   if (!NET_ON()) return '<div class="card"><h2 style="font-size:22px">🌟 Vision Board</h2><p class="muted">Your space for highlight videos, notes on what went well and what to improve, and a board to draw and write by hand. You decide what stays private and what you share.</p>'+(LIVE_NET ? '<button class="btn red sm" data-act="signIn">Sign in to start</button>' : '<p class="muted small">The Vision Board works in the AL Sports Media app and on the website when you are signed in.</p>')+'</div>';
   vbLoad(false); const L = VB.items || [], n = k => L.filter(x => x.kind === k).length;
@@ -2483,6 +2484,28 @@ async function vbShareModal(){ try { const code = VB.code || (VB.code = await re
       '<div class="vcBig">'+esc(code)+'</div><div class="card small" style="word-break:break-all;margin:8px 0">'+esc(url)+'</div>'+
       '<div class="sheetBtns"><button class="btn" data-act="vbCopy" data-v="'+esc(url)+'">Copy link</button>'+(navigator.share ? '<button class="btn" data-act="vbShareNative" data-v="'+esc(url)+'">Share…</button>' : '')+'<button class="btn red" data-act="close">Done</button></div>'); }
   catch(e) { toast(e.message); } }
+/* ----- Version 3.7: plans bought on the website (Stripe) + report and block ----- */
+const CFG = {at:0, v:{}};
+async function cfgLoad(force){ if (!LIVE_NET || (!force && Date.now() - CFG.at < 300000)) return; CFG.at = Date.now();
+  try { const r = await fetch(LIVE_URL+"/rest/v1/app_config?select=key,value", {headers:{apikey:LIVE_KEY}}); const L = r.ok ? await r.json() : []; CFG.v = {}; (L||[]).forEach(x => CFG.v[x.key] = x.value); } catch(e) {} }
+const STRIPE_KEYS = {general:[["month","per month"],["year","per year"],["2year","every 2 years"]], pro:[["month","per month"],["year","per year"],["2year","every 2 years"]]};
+function stripeUrl(base){ if (!base) return ""; const u = new URL(base); if (AUTH) { u.searchParams.set("client_reference_id", AUTH.uid); if (AUTH.email) u.searchParams.set("prefilled_email", AUTH.email); } return u.href; }
+function webBuyBtns(k){ cfgLoad(false);
+  if (!AUTH) return '<div class="buyRow"><button class="btn red sm" data-act="signIn">Sign in to upgrade</button></div>';
+  const L = STRIPE_KEYS[k].map(([per, lab], j) => [CFG.v["stripe_"+k+"_"+per], lab, PRICING[k].prices[j] ? PRICING[k].prices[j][0] : ""]).filter(x => x[0]);
+  if (!L.length) return '<div class="buyRow muted small">Online checkout opens soon.</div>';
+  return '<div class="buyRow">'+L.map(([url, lab, pr], j) => '<a class="btn '+(j === 1 ? 'red' : '')+' sm" href="'+esc(stripeUrl(url))+'" target="_blank" rel="noopener">'+esc(pr)+' <span class="muted" style="font-weight:500">'+esc(lab)+'</span></a>').join("")+'</div>'+
+    '<div class="muted small" style="margin-top:6px">Secure checkout by Stripe on alsportsmedia.com. Your plan turns on as soon as you pay.</div>'; }
+function billingBtn(){ const p = CFG.v.stripe_portal; if (!AUTH || !p || !ACCT.plan || ACCT.plan.src !== "stripe") return ""; const u = new URL(p); if (AUTH.email) u.searchParams.set("prefilled_email", AUTH.email);
+  return '<a class="btn sm" href="'+esc(u.href)+'" target="_blank" rel="noopener">Manage billing</a>'; }
+const BLK = {list:null};
+async function blocksLoad(){ try { BLK.list = await restApi("rpc/my_blocks", {method:"POST", body:"{}"}) || []; } catch(e) { BLK.list = BLK.list || []; } }
+function reportModal(kind, ref, about, excerpt){ if (!AUTH) { if (LIVE_NET) signInModal(null, null, false); return; }
+  modal('<h3>🚩 Report</h3><p class="muted small" style="margin-top:-4px">Tell us what\'s wrong. Reports are private: the other person isn\'t told who reported them. We review every report within 24 hours and remove content and accounts that break the rules.</p>'+
+    '<label class="fld"><span>Reason</span><select id="repWhy"><option>Harassment or bullying</option><option>Inappropriate or sexual content</option><option>Hate or threats</option><option>Spam or scam</option><option>Pretending to be someone else</option><option>Something else</option></select></label>'+
+    '<label class="fld"><span>Details (optional)</span><textarea id="repTxt" rows="3" maxlength="900"></textarea></label>'+
+    (about ? '<label class="mUrg"><input type="checkbox" id="repBlock" checked> <span><b>Also block this person</b> <span class="muted small">They can\'t message you and you won\'t see their messages</span></span></label>' : '')+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="repSend" data-kind="'+esc(kind)+'" data-ref="'+esc(ref||"")+'" data-about="'+esc(about||"")+'" data-ex="'+esc(String(excerpt||"").slice(0,400))+'">Send report</button></div>'); }
 function vAction(){
   if (NET_ON()) { connLoad(false); goalsLoad(false); tmsgCounts(false); }
   const ms = myPlayers(), mine = new Set(ms.map(m => pkey(m.o,m.t,m.p))), order = actOrder();
@@ -3791,9 +3814,10 @@ const PLAN_ROWS = [ // [feature, free, general, pro]: true / false / text
 ];
 function buyBtns(k){
   if (!LIVE_NET || k === "free") return "";
-  const mine = planNow(), native = !!storePlugin();
-  if (mine === k) return '<div class="buyRow"><span class="pill live">✓ Your plan</span></div>';
+  const mine = planNow();
+  if (mine === k) return '<div class="buyRow"><span class="pill live">✓ Your plan</span>'+billingBtn()+'</div>';
   if (PLAN_RANK[mine] > PLAN_RANK[k]) return "";
+  return webBuyBtns(k); const native = false;
   if (!native) return '<div class="buyRow muted small">Subscribe in the AL Sports Media app on iPhone or iPad, then sign in here with the same email.</div>';
   const grp = STORE_ORDER.find(x => x[0] === k)[1];
   return '<div class="buyRow">'+grp.map(([id, per], j) => { const pr = STORE.products[id]; const label = pr ? pr.price : PRICING[k].prices[j][0];
@@ -3801,11 +3825,12 @@ function buyBtns(k){
 }
 function planStatus(){
   if (!LIVE_NET) return "";
-  const mine = planNow(), native = !!storePlugin(), lim = gameLimit(), used = Object.keys(S.games).length, gl = Math.max(0, lim - used);
+  cfgLoad(false); const mine = planNow(), native = false, lim = gameLimit(), used = Object.keys(S.games).length, gl = Math.max(0, lim - used);
   return '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow">'+(AUTH ? '<h2 style="font-size:22px;margin-bottom:2px">Manage account &amp; plan</h2><div class="muted small">'+esc(AUTH.name ? AUTH.name+' · ' : '')+esc(AUTH.email||'')+'</div>'+userCodeLine()+'<div class="acctType"><span class="muted small">Account type</span><span class="pill live">'+esc(PLAN_NAMES[mine])+'</span></div>' : '<div class="muted small">Your plan</div><div class="disp" style="font-size:22px">'+PLAN_NAMES[mine]+'</div>')+
     (isFinite(lim) ? '<div class="muted small">'+Math.min(used, lim)+' of '+lim+' games added'+(gl ? ' · '+gl+' left' : '')+' · '+Object.keys(S.teams).length+' of '+teamLimit()+' team'+(teamLimit()===1?'':'s')+'</div>' : '<div class="muted small">Games and teams: customized for your plan</div>')+'</div>'+
     (native ? '<button class="btn sm" data-act="restore">Restore purchases</button>'+(mine !== "free" ? '<button class="btn sm ghost" data-act="manageSubs">Manage</button>' : '') : '')+
-    (!AUTH ? '<button class="btn sm '+(native ? 'ghost' : 'red')+'" data-act="signIn">Sign in</button>' : '')+'</div>'+
+    billingBtn()+(!AUTH ? '<button class="btn sm '+(native ? 'ghost' : 'red')+'" data-act="signIn">Sign in</button>' : '')+'</div>'+
+    (AUTH ? '<p class="muted small" style="margin:10px 0 0">General and Pro are billed by Stripe on alsportsmedia.com and renew until you cancel with Manage billing. <a href="'+WEB_URL+'/live/terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a> · <a href="'+WEB_URL+'/live/privacy/" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>' : '')+
     (native ? '<p class="muted small" style="margin:10px 0 0">Monthly and yearly plans renew automatically until you cancel in your App Store settings, at least 24 hours before the period ends. 2-year plans are paid once and don\'t renew. Payment is charged to your Apple Account. <a href="'+WEB_URL+'/terms" target="_blank" rel="noopener" style="color:inherit">Terms</a> · <a href="'+WEB_URL+'/privacy" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>' : '')+'</div>';
 }
 let ADM = {rows:null, err:"", busy:false, teams:{}};
@@ -3818,6 +3843,13 @@ function vAdmin(){
   let h = '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:10px;flex-wrap:wrap"><div class="grow"><h2 style="font-size:20px">⭐ Super account</h2><div class="muted small">Give any account a plan (General, Pro, Team or an organization plan), or move a team and its games to another account.</div></div><button class="btn sm" data-act="admReload">🔄 Refresh</button></div></div>';
   h += '<div class="sect"><h2>Give a plan</h2></div><div class="card"><div class="grid g2" style="gap:10px"><label class="fld"><span>Email</span><input id="admEmail" type="email" placeholder="coach@example.com"></label><label class="fld"><span>Plan</span>'+planSel("admPlan","pro")+'</label><label class="fld"><span>Ends (leave empty for no end date)</span><input id="admExp" type="date"></label></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn red" data-act="admSetPlan">Save plan</button></div><p class="muted small" style="margin:6px 0 0">If the email has no account yet, the plan is waiting for them and starts when they first sign in.</p></div>';
   h += '<div class="sect"><h2>Change ownership</h2></div><div class="card"><div class="grid g2" style="gap:10px"><label class="fld"><span>From account (email)</span><input id="trFrom" type="email" list="admEmails" placeholder="current owner"></label><label class="fld"><span>To account (email)</span><input id="trTo" type="email" list="admEmails" placeholder="new owner"></label><label class="fld"><span>Team</span><select id="trTeam"><option value="">Load the owner\'s teams first</option></select></label><label class="fld"><span>How</span><select id="trCopy"><option value="0">Move (the old owner no longer has it)</option><option value="1">Copy (both have it)</option></select></label></div><div class="row" style="gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="admTeams">Load teams</button><button class="btn red" data-act="admTransfer">Transfer</button></div><p class="muted small" style="margin:6px 0 0">The new owner must have signed in once. A team moves with all of its games.</p></div>';
+  const ck = [["stripe_general_month","General · monthly"],["stripe_general_year","General · yearly"],["stripe_general_2year","General · 2 years"],["stripe_pro_month","Pro · monthly"],["stripe_pro_year","Pro · yearly"],["stripe_pro_2year","Pro · 2 years"],["stripe_portal","Customer portal (Manage billing)"]];
+  cfgLoad(false); h += '<div class="sect"><h2>Website checkout (Stripe)</h2></div><div class="card"><p class="muted small" style="margin-top:0">Paste each Stripe Payment Link (https://buy.stripe.com/…) and the customer portal link (https://billing.stripe.com/…). Leave one empty to hide that button.</p><div class="grid g2" style="gap:10px">'+
+    ck.map(([k2, lab]) => '<label class="fld"><span>'+lab+'</span><input data-cfg="'+k2+'" value="'+esc(CFG.v[k2]||"")+'" placeholder="https://…"></label>').join("")+'</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn red" data-act="admCfgSave">Save links</button></div></div>';
+  if (ADM.reports === undefined || ADM.reports === null) { ADM.reports = false; restApi("rpc/admin_reports", {method:"POST", body:"{}"}).then(r => { ADM.reports = r || []; render(); }).catch(() => { ADM.reports = []; }); }
+  const RP = ADM.reports || [], open = RP.filter(r => r.status === "open").length;
+  h += '<div class="sect"><h2>🚩 Reports'+(open ? ' <span class="pill l">'+open+' open</span>' : '')+'</h2></div><div class="card">'+(RP.length ? RP.map(r => '<div class="row" style="gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap;align-items:flex-start"><div class="grow small"><b>'+esc(r.kind)+'</b> · '+esc(r.reason||"")+' <span class="muted">· '+new Date(r.created_at).toLocaleString()+'</span>'+(r.excerpt ? '<div class="muted">“'+esc(r.excerpt)+'”</div>' : '')+'<div class="muted">ref '+esc(r.ref_id||"—")+(r.about_user ? ' · user '+esc(r.about_user) : '')+'</div></div><span class="pill'+(r.status==="open"?' l':'')+'">'+esc(r.status)+'</span>'+
+    (r.status === "open" ? '<button class="btn sm" data-act="admRepSet" data-id="'+esc(r.id)+'" data-v="reviewed">Reviewed</button><button class="btn sm" data-act="admRepSet" data-id="'+esc(r.id)+'" data-v="removed">Removed</button>' : '')+'</div>').join("") : '<p class="muted small" style="margin:0">No reports.</p>')+'</div>';
   h += '<datalist id="admEmails">'+(ADM.rows||[]).map(r => '<option value="'+esc(r.email||"")+'">').join("")+'</datalist>';
   h += '<div class="sect"><h2>Accounts'+(ADM.rows ? ' ('+ADM.rows.length+')' : '')+'</h2></div>';
   if (ADM.err) h += '<div class="banner warn">'+esc(ADM.err)+'</div>';
@@ -3841,15 +3873,16 @@ function vPlans(){
     ["League","$999/yr · $499/season","Games and teams: customized","Standings · league leaders · neutral scorekeepers"],
     ["Tournament","$199/event · $1,499/yr","Games and teams: customized","Event page · brackets · all-tournament leaders · QR codes for families"],
     ["District","$2,499/yr","Games and teams: customized","Every school's dashboard · district leaders · SSO and data agreement"]];
-  return planStatus()+'<div class="card" style="margin-bottom:12px"><h2 style="font-size:20px">Plans</h2><p class="muted small" style="margin:6px 0 0">Start free with your first 3 games, no card needed. General can add up to 30 games and 3 teams; Pro up to 300 games and 10 teams. General and Pro can view unlimited games. Need more? Team and organization plans are customized. General and Pro are bought in the App Store or Google Play, monthly, yearly or 2 years at a time. Viewing stats someone shares with you is always free.</p></div>'+
+  return planStatus()+'<div class="card" style="margin-bottom:12px"><h2 style="font-size:20px">Plans</h2><p class="muted small" style="margin:6px 0 0">Start free with your first 3 games, no card needed. General can add up to 30 games and 3 teams; Pro up to 300 games and 10 teams. General and Pro can view unlimited games. Need more? Team and organization plans are customized. General and Pro are bought on alsportsmedia.com with secure checkout by Stripe, monthly, yearly or every 2 years. Viewing stats someone shares with you is always free.</p></div>'+
     '<div class="grid g3 planGrid">'+card("free")+card("general")+card("pro", true)+'</div>'+
     '<div class="sect"><h2>Compare plans</h2></div><div class="tablewrap"><table class="box planCmp"><thead><tr><th>Feature</th><th>Free</th><th>General</th><th class="sort">Pro</th><th>Team / Org</th></tr></thead><tbody>'+
       PLAN_ROWS.map(r => '<tr><td>'+esc(r[0])+'</td><td>'+ck(r[1])+'</td><td>'+ck(r[2])+'</td><td>'+ck(r[3])+'</td><td>'+ck(r[0]==="Games you can view" ? "Unlimited" : /^(Games you can add|Teams)$/.test(r[0]) ? "Customized" : true)+'</td></tr>').join("")+
       '<tr class="tot"><td>Price</td><td>$0</td><td>$4.99/mo<br>$29.99/yr<br>$54.99/2 yrs</td><td>$9.99/mo<br>$79.99/yr<br>$149.99/2 yrs</td><td>See below</td></tr></tbody></table></div>'+
     '<div class="sect"><h2>Organizations</h2></div><p class="muted small" style="margin:0 2px 10px">Bought on the web or by invoice, then unlocked when the admin signs in. Every team in the organization gets Pro.</p>'+webCard("Get started or sign in on the web")+'<div style="height:10px"></div><div class="grid g2">'+
     orgs.map(([n,pr,who,f])=>'<div class="card"><div class="disp" style="font-size:20px">'+n+'</div><div class="muted small">'+who+'</div><div class="disp" style="font-size:18px;margin:10px 0;color:#fff">'+pr+'</div><div class="small" style="color:#cfcfd6">'+f.split(" · ").map(x=>'✓ '+esc(x)).join("<br>")+'</div></div>').join("")+'</div>'+
-    '<p class="muted small" style="margin-top:12px">Prices in US dollars. 2-year plans are paid once and don\'t renew automatically; the app reminds you before they end.</p>'+
-    (LIVE_NET && AUTH ? '<div class="sect"><h2>Delete account</h2></div><div class="card"><p class="muted small" style="margin-top:0">Deletes your cloud copy for good. Stats on this device stay here. Subscriptions are cancelled in your App Store settings, not here.</p><button class="btn sm ghost" data-act="delAccount" style="color:var(--red2)">Delete account</button></div>' : '');
+    '<p class="muted small" style="margin-top:12px">Prices in US dollars. Plans renew until you cancel; cancel any time with Manage billing.</p>'+
+    (LIVE_NET && AUTH ? (BLK.list === null ? (setTimeout(async () => { await blocksLoad(); render(); }, 0), '') : '<div class="sect"><h2>Blocked people</h2></div><div class="card">'+(BLK.list.length ? BLK.list.map(b => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><b class="grow">'+esc(b.name||"Someone")+'</b><button class="btn sm" data-act="unblockUser" data-u="'+esc(b.user_id)+'">Unblock</button></div>').join("") : '<p class="muted small" style="margin:0">You haven\'t blocked anyone.</p>')+'</div>') : '')+
+    (LIVE_NET && AUTH ? '<div class="sect"><h2>Delete account</h2></div><div class="card"><p class="muted small" style="margin-top:0">Deletes your cloud copy for good. Stats on this device stay here. Cancel a paid plan first with Manage billing.</p><button class="btn sm ghost" data-act="delAccount" style="color:var(--red2)">Delete account</button></div>' : '');
 }
 
 /* ---------- voice stat entry: phrase -> actions ---------- */
@@ -4900,6 +4933,18 @@ document.addEventListener("click", async ev => {
           '<div class="sheetBtns"><button class="btn red" data-act="close">Close</button></div>'); } catch(e) { toast(e.message); } break; }
     case "vbOpenUser": closeModal(); VB.tab = "video"; go("vision", {u:d.u, name:d.n}); break;
     case "vbOpenCode": { const v = (($("#vbCodeIn")||{}).value||"").trim().toUpperCase().replace(/^.*VB=/,""); const code = /^VB-/.test(v) ? v : "VB-"+v; closeModal(); VB.tab = "video"; go("vision", {code}); break; }
+    case "repOpen": reportModal(d.kind, d.ref, d.about, d.ex); break;
+    case "repSend": { const why = ($("#repWhy")||{}).value || "", tx = (($("#repTxt")||{}).value||"").trim(); el.disabled = true;
+      try { await restApi("rpc/report_content", {method:"POST", body:JSON.stringify({p_kind:d.kind, p_ref:d.ref||null, p_about:d.about||null, p_reason:why+(tx ? ": "+tx : ""), p_excerpt:d.ex||null})});
+        if (d.about && ($("#repBlock")||{}).checked) { await restApi("rpc/user_block", {method:"POST", body:JSON.stringify({p_user:d.about, p_block:true})}); BLK.list = null; INBOX.contacts = null; INBOX.at = 0; }
+        closeModal(); toast("Thanks. We'll review it within 24 hours."); inboxLoad(true); render(); } catch(e) { el.disabled = false; toast(e.message); } break; }
+    case "blockUser": { if (!confirm("Block "+(d.n || "this person")+"? You won't get their messages and they can't message you. You can unblock them later in Manage account & plan.")) break;
+      try { await restApi("rpc/user_block", {method:"POST", body:JSON.stringify({p_user:d.u, p_block:true})}); BLK.list = null; INBOX.contacts = null; INBOX.at = 0; closeModal(); toast("Blocked"); await inboxLoad(true); go("inbox", {}, true); } catch(e) { toast(e.message); } break; }
+    case "unblockUser": { try { await restApi("rpc/user_block", {method:"POST", body:JSON.stringify({p_user:d.u, p_block:false})}); await blocksLoad(); INBOX.contacts = null; toast("Unblocked"); render(); } catch(e) { toast(e.message); } break; }
+    case "admCfgSave": { const keys = [...document.querySelectorAll("[data-cfg]")]; el.disabled = true;
+      try { for (const i of keys) { const v = i.value.trim(); if (v && !/^https:\/\/(buy|billing)\.stripe\.com\//.test(v)) { el.disabled = false; toast("Use the Stripe links (https://buy.stripe.com/… or https://billing.stripe.com/…)"); return; } }
+        for (const i of keys) await restApi("rpc/admin_set_config", {method:"POST", body:JSON.stringify({p_key:i.dataset.cfg, p_value:i.value.trim()})}); await cfgLoad(true); toast("Checkout links saved"); render(); } catch(e) { toast(e.message); } el.disabled = false; break; }
+    case "admRepSet": { try { await restApi("rpc/admin_report_set", {method:"POST", body:JSON.stringify({p_id:d.id, p_status:d.v})}); ADM.reports = null; render(); } catch(e) { toast(e.message); } break; }
     case "claimOpen": claimModal(); break;
     case "hlAdd": { if (!AUTH) { if (LIVE_NET) signInModal(null, null, false); break; }
       modal('<h3>🎬 Add a highlight</h3><p class="muted small" style="margin-top:-4px">Paste the link to the full game video, or any highlight video from this game. Choose who can watch it below.</p>'+
@@ -5154,7 +5199,7 @@ document.addEventListener("click", async ev => {
       try { const n = await nameSave(v); closeModal(); toast("Saved — you'll show as "+n); if (typeof connLoad === "function") connLoad(); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "syncNow": await syncPush(); await syncPull(false); await acctRefresh(); render(); toast(SYNC.err ? "Sync problem: "+SYNC.err : "Synced"); break;
     case "signOut": { closeModal(); if (!confirm("Sign out? Your stats stay on this device; they stop syncing until you sign in again.")) break; await syncPush(); const tok = AUTH && AUTH.at; AUTH = null; authSave(); ACCT = {}; try { localStorage.removeItem("alsm-acct"); } catch(e) {} try { tok && await authApi("logout", {}, tok); } catch(e) {} render(); toast("Signed out"); break; }
-    case "delAccount": { if (!confirm("Delete your account? Your cloud copy is deleted for good. Stats on this device stay here. Subscriptions are cancelled in your App Store settings, not here.")) break;
+    case "delAccount": { if (!confirm("Delete your account? Your cloud copy is deleted for good. Stats on this device stay here. Cancel a paid plan first with Manage billing.")) break;
       try { await restApi("rpc/delete_my_account", {method:"POST", body:"{}"}); AUTH = null; authSave(); render(); toast("Account deleted"); } catch(e) { toast("Couldn't delete the account: "+e.message); } break; }
     case "buy": { const pl = storePlugin(); if (!pl) { toast("Subscriptions are bought in the AL Sports Media app on iPhone or iPad"); break; } if (STORE.busy) break; STORE.busy = true; el.disabled = true;
       try { const r = await pl.purchase({id:d.id, userId:AUTH ? AUTH.uid : undefined}); if (r.status === "success") { await storeRefresh(); toast("Thanks! "+PLAN_NAMES[STORE_IDS[d.id]]+" is on"); render(); } else if (r.status === "pending") toast("Purchase pending approval"); }
@@ -5505,6 +5550,7 @@ window.addEventListener("resize", () => renderChrome());
 
 if (!openFromHash()) render();
 initStore();
+if (/[?&]paid=1/.test(location.search)) { setTimeout(() => { toast("Thank you! Your plan is turning on…"); let n = 0; const t = setInterval(async () => { n++; try { await acctRefresh(); render(); } catch(e) {} if (n > 8 || (ACCT.plan && ACCT.plan.src === "stripe")) clearInterval(t); }, 4000); try { history.replaceState(null, "", location.pathname); } catch(e) {} }, 800); }
 { const vb = (location.search.match(/[?&]vb=(VB-[A-Za-z0-9]+)/i) || [])[1]; if (vb) setTimeout(() => { VB.tab = "video"; go("vision", {code: vb.toUpperCase()}); }, 400); }
 { const q = (location.search.match(/[?&]code=([A-Za-z0-9-]+)/) || location.hash.match(/^#follow-([A-Za-z0-9-]+)/) || [])[1]; if (q) setTimeout(() => followCode(q), 300); }
 </script>
