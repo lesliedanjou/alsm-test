@@ -1150,12 +1150,12 @@ async function hlLoad(gid, force){ if (!LIVE_NET) return; const c = HL[gid] = HL
   c.at = Date.now(); c.busy = false; if (!$("#modal").innerHTML) render(); }
 function highlightsBlock(gid){ if (!LIVE_NET) return ''; const c = HL[gid]; if (!c || Date.now() - c.at > 60000) setTimeout(() => hlLoad(gid), 0);
   const L = (c && c.list) || [];
-  return '<div class="card hlCard"><div class="row" style="gap:8px;align-items:center"><h3 class="grow" style="margin:0">🎬 Video link(s)'+(L.length ? ' <span class="muted small">('+L.length+')</span>' : '')+'</h3>'+
-    (AUTH ? '<button class="btn sm red" data-act="hlAdd" data-gid="'+esc(gid)+'">＋ Add video link</button>' : '')+'</div>'+
+  return '<div class="card hlCard"><div class="row" style="gap:8px;align-items:center"><h3 class="grow" style="margin:0">🎬 Highlights'+(L.length ? ' <span class="muted small">('+L.length+')</span>' : '')+'</h3>'+
+    (AUTH ? '<button class="btn sm red" data-act="hlAdd" data-gid="'+esc(gid)+'">＋ Add highlight</button>' : '')+'</div>'+
     (L.length ? '<div class="hlList">'+L.map(h => '<div class="hlRow"><a href="'+esc(h.url)+'" target="_blank" rel="noopener noreferrer" class="grow hlA"><span class="hlPlay">▶</span><span class="hlT"><b>'+esc(h.label || glHost(h.url) || "Highlight")+'</b><span class="muted small">'+(h.is_public === false ? '🔒 Private · ' : '')+esc(glHost(h.url))+(h.added_name ? ' · added by '+esc(h.added_name) : '')+'</span></span></a>'+
         (h.can_delete || h.mine ? '<button class="iconbtn" data-act="hlVis" data-id="'+esc(h.id)+'" data-gid="'+esc(gid)+'" data-v="'+(h.is_public === false ? 1 : 0)+'" title="'+(h.is_public === false ? 'Private: tap to make it public' : 'Public: tap to make it private')+'" aria-label="Change who can see it">'+(h.is_public === false ? '🔒' : '🌐')+'</button>' : '')+
         (h.can_delete || h.mine ? '<button class="iconbtn" data-act="hlDel" data-id="'+esc(h.id)+'" data-gid="'+esc(gid)+'" aria-label="Remove highlight" title="Remove">✕</button>' : '')+'</div>').join("")+'</div>'
-      : '<p class="muted small" style="margin:8px 0 0">'+(c && c.list ? 'No video links yet.' : 'Loading…')+(AUTH ? ' Add the link to the full game video and any highlight video links (YouTube, Hudl, Instagram…). Players, parents and coaches on this team can add them.' : ' Sign in to add video links if you\'re on this team.')+'</p>')+'</div>'; }
+      : '<p class="muted small" style="margin:8px 0 0">'+(c && c.list ? 'No highlights yet.' : 'Loading…')+(AUTH ? ' Add the link to the full game video and any highlight video links (YouTube, Hudl, Instagram…). Players, parents and coaches on this team can add them.' : ' Sign in to add highlights if you\'re on this team.')+'</p>')+'</div>'; }
 function gameLinkModal(gid){ const g = S.games[gid]; if (!g) return; const l = g.link || {};
   modal('<h3>🔗 Game link</h3><p class="muted small" style="margin-top:-4px">Add a link for this game, like a livestream, tickets or a results page. Choose who can see it below.</p>'+
     '<label class="fld"><span>Link</span><input id="glUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…" value="'+esc(l.url||"")+'"></label>'+
@@ -4902,13 +4902,13 @@ document.addEventListener("click", async ev => {
     case "vbOpenCode": { const v = (($("#vbCodeIn")||{}).value||"").trim().toUpperCase().replace(/^.*VB=/,""); const code = /^VB-/.test(v) ? v : "VB-"+v; closeModal(); VB.tab = "video"; go("vision", {code}); break; }
     case "claimOpen": claimModal(); break;
     case "hlAdd": { if (!AUTH) { if (LIVE_NET) signInModal(null, null, false); break; }
-      modal('<h3>🎬 Add a video link</h3><p class="muted small" style="margin-top:-4px">Paste the link to the full game video, or any highlight video from this game. Choose who can watch it below.</p>'+
+      modal('<h3>🎬 Add a highlight</h3><p class="muted small" style="margin-top:-4px">Paste the link to the full game video, or any highlight video from this game. Choose who can watch it below.</p>'+
         '<label class="fld"><span>Video link</span><input id="hlUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtube.com/…"></label>'+
         '<label class="fld"><span>Title (optional)</span><input id="hlLab" maxlength="60" placeholder="e.g. Full game, Rylan\'s and-one, Q3 three"></label>'+visSeg("hlPriv", false)+
         '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="hlSave" data-gid="'+esc(d.gid)+'">Add</button></div>');
       setTimeout(() => { const i = $("#hlUrl"); if (i) i.focus(); }, 60); break; }
     case "hlSave": { const u = glUrl(($("#hlUrl")||{}).value); if (!u) { toast("Enter a video link, like https://…"); break; } el.disabled = true;
-      try { await restApi("rpc/highlight_add", {method:"POST", body:JSON.stringify({p_gid:d.gid, p_url:u, p_label:(($("#hlLab")||{}).value||"").trim(), p_name:acctName(), p_public: ($("#hlPriv")||{}).value !== "1"})}); closeModal(); toast("Video link added"); await hlLoad(d.gid, true); render(); }
+      try { await restApi("rpc/highlight_add", {method:"POST", body:JSON.stringify({p_gid:d.gid, p_url:u, p_label:(($("#hlLab")||{}).value||"").trim(), p_name:acctName(), p_public: ($("#hlPriv")||{}).value !== "1"})}); closeModal(); toast("Highlight added"); await hlLoad(d.gid, true); render(); }
       catch(e) { el.disabled = false; toast(e.message); } break; }
     case "visPick": { const sg = el.closest(".visSeg"); sg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); const inp = $("#"+sg.dataset.for); if (inp) inp.value = d.v; break; }
     case "hlVis": { const pub = d.v === "1"; try { await restApi("rpc/highlight_set_public", {method:"POST", body:JSON.stringify({p_id:d.id, p_public:pub})}); toast(pub ? "🌐 Public: view-only users can watch it" : "🔒 Private: only people on the team can watch it"); await hlLoad(d.gid, true); render(); } catch(e) { toast(e.message); } break; }
