@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111114">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>AL Sports Media Basketball Stats</title>
+<title>AL Sports Media Stats</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -2353,7 +2353,7 @@ function gameRow(g, showTeam){
     (g.status==="live"?'<span class="pill live">LIVE</span>':'<span class="pill '+r.toLowerCase()+'">'+r+'</span>')+
     '<div class="disp" style="font-size:18px;min-width:62px;text-align:right">'+us+'-'+them+'</div>'+I.chev+'</button>';
 }
-const BRAND_DEF = {title:"AL Sports Media", sub:"Basketball Stats", text:"Track and share every stat live whenever and wherever."};
+const BRAND_DEF = {title:"AL Sports Media", sub:"Stats", text:"Track and share every stat live whenever and wherever."};
 function brand(){ const b = (S.settings && S.settings.brand) || {}; return {logo:b.logo || LOGO, title:b.title || BRAND_DEF.title, sub:b.sub || BRAND_DEF.sub, text:b.text || BRAND_DEF.text, custom:!!(b.logo||b.title||b.sub||b.text)}; }
 function brandForm(){
   const b = brand(); let logo = (S.settings.brand||{}).logo || "";
@@ -3615,10 +3615,10 @@ async function makePdf(kind, id, btn){
       try { doc.addImage(LOGO, "JPEG", M+3, 11, 50, 48); } catch(e) {}
       doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text(title, M+70, 33);
       doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(200,200,205); doc.text(sub, M+70, 52);
-      doc.setTextColor(...RED); doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text("AL SPORTS MEDIA · BASKETBALL STATS", W-M, 33, {align:"right"});
+      doc.setTextColor(...RED); doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text("AL SPORTS MEDIA STATS", W-M, 33, {align:"right"});
       doc.setTextColor(0,0,0);
     };
-    const footer = () => { const n = doc.getNumberOfPages(); for (let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(130); doc.text("Generated "+new Date().toLocaleString()+" · AL Sports Media Basketball Stats", M, H-16); doc.text("Page "+i+" of "+n, W-M, H-16, {align:"right"}); } };
+    const footer = () => { const n = doc.getNumberOfPages(); for (let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(130); doc.text("Generated "+new Date().toLocaleString()+" · AL Sports Media Stats", M, H-16); doc.text("Page "+i+" of "+n, W-M, H-16, {align:"right"}); } };
     const tbl = (head, body, opts={}) => { doc.autoTable({head:[head], body, startY: opts.y || takeY() || (doc.lastAutoTable ? doc.lastAutoTable.finalY + 18 : 86), margin:{left:M, right:M}, theme:"grid",
       styles:{fontSize:8.5, cellPadding:4, halign:"center", lineColor:[220,220,225]}, headStyles:{fillColor:RED, textColor:255, fontStyle:"bold"},
       columnStyles:{0:{halign:"left", fontStyle:"bold"}}, alternateRowStyles:{fillColor:[246,246,248]},
@@ -4590,7 +4590,7 @@ function hustleModal(){
 function hustleSave(next){ S.settings.hustle = next; persist("settings", "hustle"); hustleSync(); render(); hustleModal(); }
 function vSettings(){
   const sw = (k, l, d) => '<div class="toggle"><div><div style="font-weight:600">'+l+'</div><div class="muted small">'+d+'</div></div><button class="switch '+(P[k]?"on":"")+'" data-act="pref" data-k="'+k+'" aria-label="'+esc(l)+'"></button></div>';
-  return statusBanner()+'<div class="card" style="text-align:center"><div class="badge" style="width:120px;margin:0 auto 10px;border-radius:16px;padding:8px"><img src="'+LOGO+'" alt="" style="width:100%"></div><h2 style="font-size:22px">AL SPORTS MEDIA</h2><div class="muted small">Basketball Stats · '+(mode==="cloud"||AUTH?"Synced to your account":"Saved on this device")+'</div></div>'+
+  return statusBanner()+'<div class="card" style="text-align:center"><div class="badge" style="width:120px;margin:0 auto 10px;border-radius:16px;padding:8px"><img src="'+LOGO+'" alt="" style="width:100%"></div><h2 style="font-size:22px">AL SPORTS MEDIA</h2><div class="muted small">Stats · '+(mode==="cloud"||AUTH?"Synced to your account":"Saved on this device")+'</div></div>'+
   (LIVE_NET ? '<div class="sect"><h2>Account</h2></div>'+accountCard() : '')+
   '<div class="sect"><h2>Access level (demo)</h2></div><div class="card"><p class="muted small" style="margin-top:0">Preview what each role can do. In the store app this comes from each person\'s sign-in.</p><div class="chks">'+ROLES.map(([k,l])=>'<button class="chk '+(myRole()===k?"on":"")+'" data-act="setRole" data-r="'+k+'">'+l+'</button>').join("")+'</div><p class="small" style="margin:10px 0 0">'+esc(ROLES.find(r=>r[0]===myRole())[2])+'</p></div>'+
   '<div class="sect"><h2>Plans</h2></div><button class="card item" data-act="go" data-v="plans" style="width:100%"><div class="av" style="background:var(--red);border-color:transparent">$</div><div class="grow"><div style="font-weight:700">Plans &amp; pricing</div><div class="muted small">Free (3 games), General (30 games), Pro (300 games, 10 teams) and organization plans</div></div>'+I.chev+'</button>'+
@@ -4773,7 +4773,7 @@ function boxText(kind, id){
   const gg = kind==="game" ? S.games[id] : null, ri = gg ? gameStartIdx(gg) : seasonStartIdx(id), stT = gg ? startersOf(gg) : [];
   d.L.rows.filter(r=>r.s.gp).sort((a,b)=> ri ? ri(a.p.id)-ri(b.p.id) : b.s.pts-a.s.pts).forEach(r => { const x=r.s;
     s += "#"+r.p.num+" "+pShort(r.p)+(stT.includes(r.p.id)?"*":"")+": "+cell(x,"pts",avg)+" pts, "+cell(x,"reb",avg)+" reb, "+cell(x,"as",avg)+" ast, "+cell(x,"st",avg)+" stl · FG "+cell(x,"fg",avg)+(P.showPct?" ("+pct(x.fgm,x.fga)+")":"")+", 3PT "+cell(x,"tp",avg)+", FT "+cell(x,"ft",avg)+"\n"; });
-  return s + (stT.length ? "\n* Starter" : "") + "\nTracked with AL Sports Media Basketball Stats";
+  return s + (stT.length ? "\n* Starter" : "") + "\nTracked with AL Sports Media Stats";
 }
 function playerText(tid, pid, gid){
   const t = S.teams[tid], p = (t.players||[]).find(x=>x.id===pid); if (!p) return "";
@@ -4785,7 +4785,7 @@ function playerText(tid, pid, gid){
     quarterLines(g, pid).forEach(r => { if (r.s.pts || r.s.fga || r.s.fta || r.s.or+r.s.dr || r.s.as || r.s.st) s += perLabel(g, r.q)+": "+r.s.pts+" pts, "+(r.s.or+r.s.dr)+" reb, "+r.s.as+" ast\n"; });
   } else { const games = playerGames(tid, pid), tot = blank(); games.forEach(g => add(tot, playerLine(g, pid))); const gp = tot.gp || 1;
     s += "Season · "+tot.gp+" games · "+one(tot.pts/gp)+" PPG · "+one((tot.or+tot.dr)/gp)+" RPG · "+one(tot.as/gp)+" APG\n\nTotals: "+line(tot)+"\n"; }
-  return s + "\nTracked with AL Sports Media Basketball Stats";
+  return s + "\nTracked with AL Sports Media Stats";
 }
 function shareSheet(kind, id){
   let text = "", title = "AL Sports Media stats";
@@ -4919,7 +4919,7 @@ document.addEventListener("click", async ev => {
       liveShareModal(d.id); render(); break; }
     case "liveCopy": copyText(d.v, "Copied"); break;
     case "codeCopy": if (ACCT.code) copyText(ACCT.code, "Code copied"); break;
-    case "codeShare": if (ACCT.code) { try { await navigator.share({title:"My AL Sports Media code", text:"Connect with me on AL Sports Media Basketball Stats: "+(AUTH.email||"")+" · code "+ACCT.code}); } catch(e) {} } break;
+    case "codeShare": if (ACCT.code) { try { await navigator.share({title:"My AL Sports Media code", text:"Connect with me on AL Sports Media Stats: "+(AUTH.email||"")+" · code "+ACCT.code}); } catch(e) {} } break;
     case "viewCode": viewCodeModal(d.tid, d.type, d.key, d.gid); break;
     case "vcCreate": { const t = S.teams[d.tid]; if (!t) break; el.disabled = true; const g = d.gid ? S.games[d.gid] : null;
       const vc = {code:liveNewCode(), secret:liveNewSecret(), on:true, type:d.type, key:d.key, label:vcLabel(d.type, d.key, g ? {...g, id:d.gid} : null)};
