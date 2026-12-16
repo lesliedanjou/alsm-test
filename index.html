@@ -316,6 +316,7 @@ body .sideBy .sbR .card.plays .playCtl{top:0}
 .oaA{background:#000;color:#fff;border:1px solid #333}
 .orLine{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .orLine:before,.orLine:after{content:"";flex:1;height:1px;background:var(--line)}
+.coBox{min-height:420px;border-radius:12px;overflow:hidden;background:#fff;margin:6px 0 8px}
 .siMore{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px;padding:10px;border:1px solid var(--line);border-radius:12px}
 .siMore .btn{justify-content:center}
 .siLinks{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin:10px 0 2px}
@@ -1279,7 +1280,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.11";
+const APP_VERSION = "3.12";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1370,7 +1371,8 @@ async function siFinish(j){ authSet(j); AUTH.since = Date.now(); authSave(); P.s
   toast(SI_CREATE ? "Account ready — your stats are now saved to the cloud" : "Signed in — syncing your stats");
   if (SI_NAME && SI_NAME !== AUTH.name) { try { await nameSave(SI_NAME); } catch(e) {} } SI_NAME = "";
   await syncPull(true); await acctRefresh(); storeSetActive(STORE.active); render();
-  if (wasReset) pwModal(true); else if (!AUTH.name) nameModal(true); }
+  let pend = ""; try { pend = sessionStorage.getItem("alsm-buy") || ""; sessionStorage.removeItem("alsm-buy"); } catch(e) {}
+  if (wasReset) pwModal(true); else if (pend && /^(general|pro)_(month|year|2year)$/.test(pend)) { const [pk, pp] = pend.split("_"); buyPlan(pk, pp); } else if (!AUTH.name) nameModal(true); }
 async function oauthReturn(){ const h = new URLSearchParams(location.hash.replace(/^#/, "")); if (!h.get("access_token") && !h.get("error")) return;
   try { history.replaceState(null, "", location.pathname + location.search); } catch(e) {}
   if (h.get("error")) { setTimeout(() => toast("Sign-in didn't finish: "+(h.get("error_description")||h.get("error")).replace(/\+/g," ")), 600); return; }
@@ -2543,11 +2545,31 @@ async function cfgLoad(force){ if (!LIVE_NET || (!force && Date.now() - CFG.at <
 const STRIPE_KEYS = {general:[["month","per month"],["year","per year"],["2year","every 2 years"]], pro:[["month","per month"],["year","per year"],["2year","every 2 years"]]};
 function stripeUrl(base){ if (!base) return ""; const u = new URL(base); if (AUTH) { u.searchParams.set("client_reference_id", AUTH.uid); if (AUTH.email) u.searchParams.set("prefilled_email", AUTH.email); } return u.href; }
 function webBuyBtns(k){ cfgLoad(false);
-  if (!AUTH) return '<div class="buyRow"><button class="btn red sm" data-act="signIn">Sign in to upgrade</button></div>';
-  const L = STRIPE_KEYS[k].map(([per, lab], j) => [CFG.v["stripe_"+k+"_"+per], lab, PRICING[k].prices[j] ? PRICING[k].prices[j][0] : ""]).filter(x => x[0]);
+  const L = STRIPE_KEYS[k].map(([per, lab], j) => [per, lab, PRICING[k].prices[j] ? PRICING[k].prices[j][0] : ""]).filter(x => CFG.v.stripe_pk || CFG.v["stripe_"+k+"_"+x[0]]);
   if (!L.length) return '<div class="buyRow muted small">Online checkout opens soon.</div>';
-  return '<div class="buyRow">'+L.map(([url, lab, pr], j) => '<a class="btn '+(j === 1 ? 'red' : '')+' sm" href="'+esc(stripeUrl(url))+'" target="_blank" rel="noopener">'+esc(pr)+' <span class="muted" style="font-weight:500">'+esc(lab)+'</span></a>').join("")+'</div>'+
-    '<div class="muted small" style="margin-top:6px">Secure checkout by Stripe on alsportsmedia.com. Your plan turns on as soon as you pay.</div>'; }
+  if (window.__NATIVE) return '<div class="buyRow">'+L.map(([per, lab, pr], j) => '<a class="btn '+(j === 1 ? 'red' : '')+' sm" href="'+esc(WEB_URL+'/live/?buy='+k+'_'+per)+'" target="_blank" rel="noopener">'+esc(pr)+' <span class="muted" style="font-weight:500">'+esc(lab)+'</span></a>').join("")+'</div>'+
+    '<div class="muted small" style="margin-top:6px">Plans are bought on alsportsmedia.com. Sign in there with this same account; your plan turns on here as soon as you pay.</div>';
+  if (!AUTH) return '<div class="buyRow"><button class="btn red sm" data-act="signIn">Sign in to upgrade</button></div>';
+  return '<div class="buyRow">'+L.map(([per, lab, pr], j) => '<button class="btn '+(j === 1 ? 'red' : '')+' sm" data-act="buyPlan" data-k="'+k+'" data-v="'+per+'">'+esc(pr)+' <span class="muted" style="font-weight:500">'+esc(lab)+'</span></button>').join("")+'</div>'+
+    '<div class="muted small" style="margin-top:6px">Secure checkout right here on alsportsmedia.com, powered by Stripe. Your plan turns on as soon as you pay.</div>'; }
+let CO = null;
+function loadStripeJs(){ if (window.Stripe) return Promise.resolve(); return new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://js.stripe.com/endive/stripe.js"; sc.onload = () => ok(); sc.onerror = () => no(new Error("Couldn't load secure checkout. Check your connection.")); document.head.appendChild(sc); }); }
+async function buyPlan(k, per){
+  if (!AUTH) { try { sessionStorage.setItem("alsm-buy", k+"_"+per); } catch(e) {} signInModal(null, null, false); return; }
+  await cfgLoad(true);
+  if (!CFG.v.stripe_pk) { const u = CFG.v["stripe_"+k+"_"+per]; if (u) { location.href = stripeUrl(u); } else toast("Online checkout opens soon."); return; }
+  const lab = (STRIPE_KEYS[k].find(x => x[0] === per)||[])[1] || "", pr = (PRICING[k].prices[STRIPE_KEYS[k].findIndex(x => x[0] === per)]||[])[0] || "";
+  modal('<h3>'+esc((PLAN_NAMES[k]||k)+' plan')+'</h3><p class="muted small" style="margin-top:-4px">'+esc(pr+' '+lab)+' · cancel any time with Manage billing.</p><div id="coBox" class="coBox"><div class="muted small" style="padding:24px;text-align:center">Loading secure checkout…</div></div><div class="sheetBtns"><button class="btn" data-act="coClose">Cancel</button></div>');
+  try {
+    await loadStripeJs();
+    const stripe = window.Stripe(CFG.v.stripe_pk);
+    const fetchClientSecret = async () => { const tok = await authToken(); const r = await fetch(LIVE_URL+"/functions/v1/create-checkout", {method:"POST", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({plan:k, term:per, back:location.origin+location.pathname})}); const j = await r.json().catch(() => ({})); if (!r.ok || !j.clientSecret) throw new Error(j.error || ("Checkout error "+r.status)); return j.clientSecret; };
+    if (CO) { try { CO.destroy(); } catch(e) {} CO = null; }
+    CO = await stripe.createEmbeddedCheckoutPage({fetchClientSecret});
+    const box = $("#coBox"); if (!box) { CO.destroy(); CO = null; return; } box.innerHTML = ""; CO.mount("#coBox");
+  } catch(e) { const box = $("#coBox"); if (box) box.innerHTML = '<div class="muted small" style="padding:16px">'+esc(e.message||String(e))+'</div>'; }
+}
+function coClose(){ if (CO) { try { CO.destroy(); } catch(e) {} CO = null; } closeModal(); }
 function billingBtn(){ const p = CFG.v.stripe_portal; if (!AUTH || !p || !ACCT.plan || ACCT.plan.src !== "stripe") return ""; const u = new URL(p); if (AUTH.email) u.searchParams.set("prefilled_email", AUTH.email);
   return '<a class="btn sm" href="'+esc(u.href)+'" target="_blank" rel="noopener">Manage billing</a>'; }
 const BLK = {list:null};
@@ -5214,6 +5236,8 @@ document.addEventListener("click", async ev => {
       if (!confirm((copy ? "Copy " : "Move ")+what+" from "+f+" to "+t+"?")) break; el.disabled = true;
       try { const r = await restApi("rpc/admin_transfer", {method:"POST", body:JSON.stringify({p_from:f, p_to:t, p_team:team, p_copy:copy})}); toast((copy ? "Copied " : "Moved ")+(r && r.moved || 0)+" items to "+t); ADM.rows = null; admLoad(); if (AUTH) syncPull(false); }
       catch(e) { toast("Transfer failed: "+e.message); } finally { el.disabled = false; } break; }
+    case "buyPlan": buyPlan(d.k, d.v); break;
+    case "coClose": coClose(); break;
     case "siMore": siKeep(); SI_MORE = !SI_MORE; signInModal(null, SI_EMAIL, SI_CREATE); break;
     case "signIn": SI_MODE = "password"; SI_MORE = false; SI_RESET = false; SI_PEND = ""; SI_VIA = "email"; signInModal(null, null, false); if (LIVE_NET && Date.now() - CFG.at > 300000) cfgLoad(true).then(() => { if ($(".siSeg")) signInModal(null, SI_EMAIL, SI_CREATE); }); break;
     case "signUp": SI_MODE = "password"; SI_MORE = false; SI_RESET = false; SI_PEND = ""; SI_VIA = "email"; signInModal(null, null, true); if (LIVE_NET && Date.now() - CFG.at > 300000) cfgLoad(true).then(() => { if ($(".siSeg")) signInModal(null, SI_EMAIL, SI_CREATE); }); break;
@@ -5633,6 +5657,7 @@ window.addEventListener("resize", () => renderChrome());
 if (!openFromHash()) render();
 initStore();
 if (LIVE_NET && /access_token=|error=/.test(location.hash)) { cfgLoad(true); setTimeout(() => oauthReturn(), 300); }
+{ const bm = /[?&]buy=((general|pro)_(month|year|2year))\b/.exec(location.search); if (bm && LIVE_NET && !window.__NATIVE) { try { history.replaceState(null, "", location.pathname); } catch(e) {} setTimeout(() => { const [pk, pp] = bm[1].split("_"); go("plans"); buyPlan(pk, pp); }, 900); } }
 if (/[?&]paid=1/.test(location.search)) { setTimeout(() => { toast("Thank you! Your plan is turning on…"); let n = 0; const t = setInterval(async () => { n++; try { await acctRefresh(); render(); } catch(e) {} if (n > 8 || (ACCT.plan && ACCT.plan.src === "stripe")) clearInterval(t); }, 4000); try { history.replaceState(null, "", location.pathname); } catch(e) {} }, 800); }
 { const vb = (location.search.match(/[?&]vb=(VB-[A-Za-z0-9]+)/i) || [])[1]; if (vb) setTimeout(() => { VB.tab = "video"; go("vision", {code: vb.toUpperCase()}); }, 400); }
 { const q = (location.search.match(/[?&]code=([A-Za-z0-9-]+)/) || location.hash.match(/^#follow-([A-Za-z0-9-]+)/) || [])[1]; if (q) setTimeout(() => followCode(q), 300); }
