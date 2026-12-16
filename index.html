@@ -3927,7 +3927,7 @@ function vPayments(){
   if (!R.length) return h + '<div class="card muted">No payments yet.</div>';
   h += '<div class="tablewrap"><table class="box"><thead><tr><th>Date</th><th>Customer</th><th>Plan</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>'+
     R.map((r, i) => { const left = r.amount - (r.refunded||0);
-      return '<tr><td>'+new Date(r.created*1000).toLocaleDateString()+'<div class="muted small">'+new Date(r.created*1000).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})+'</div></td><td>'+(r.name ? '<b>'+esc(r.name)+'</b><br>' : '')+esc(r.email||r.customer||"")+(r.app_plan ? '<div class="muted small">App plan: '+esc(PLAN_NAMES[r.app_plan]||r.app_plan)+'</div>' : '')+'</td><td>'+esc(r.plan ? (PLAN_NAMES[r.plan]||r.plan) : "—")+(r.term ? '<div class="muted small">per '+esc(r.term)+'</div>' : '')+'</td><td>'+money(r.amount, r.currency)+'</td><td>'+payStatus(r)+'</td><td style="white-space:nowrap">'+
+      return '<tr data-kind="pay" data-q="'+esc(payKey(r))+'"><td>'+new Date(r.created*1000).toLocaleDateString()+'<div class="muted small">'+new Date(r.created*1000).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})+'</div></td><td>'+(r.name ? '<b>'+esc(r.name)+'</b><br>' : '')+esc(r.email||r.customer||"")+(r.app_plan ? '<div class="muted small">App plan: '+esc(PLAN_NAMES[r.app_plan]||r.app_plan)+'</div>' : '')+'</td><td>'+esc(r.plan ? (PLAN_NAMES[r.plan]||r.plan) : "—")+(r.term ? '<div class="muted small">per '+esc(r.term)+'</div>' : '')+'</td><td>'+money(r.amount, r.currency)+'</td><td>'+payStatus(r)+'</td><td style="white-space:nowrap">'+
         (left > 0 ? '<button class="btn red sm" data-act="payRefund" data-i="'+i+'">Refund</button> ' : '')+
         (r.sub && (r.sub_status === "active" || r.sub_status === "trialing" || r.sub_status === "past_due") ? '<button class="btn sm" data-act="payCancel" data-i="'+i+'">Cancel plan</button>' : '')+'</td></tr>'; }).join("")+'</tbody></table></div>';
   return h; }
@@ -3939,13 +3939,52 @@ function payRefundModal(i){ const r = PAY.rows[i]; if (!r) return; const left = 
     '<div class="sheetBtns"><button class="btn" data-act="close">Back</button><button class="btn red" data-act="payRefundGo" data-i="'+i+'">Refund</button></div>'); }
 function payCancelModal(i){ const r = PAY.rows[i]; if (!r) return; const end = r.period_end ? new Date(r.period_end*1000).toLocaleDateString() : "the end of the period";
   modal('<h3>Cancel '+esc(r.email||"this")+' plan</h3><p class="muted small">No money is refunded. Use Refund for that.</p><div class="sheetBtns" style="flex-wrap:wrap"><button class="btn" data-act="close">Back</button><button class="btn" data-act="payCancelGo" data-i="'+i+'" data-v="end">At period end ('+esc(end)+')</button><button class="btn red" data-act="payCancelGo" data-i="'+i+'" data-v="now">Cancel now</button></div>'); }
-async function admLoad(){ ADM.busy = true; render(); try { ADM.rows = await restApi("rpc/admin_list_accounts", {method:"POST", body:"{}"}) || []; ADM.err = ""; } catch(e) { ADM.err = e.message; } ADM.busy = false; render(); }
+async function admLoad(){ ADM.busy = true; render(); try { ADM.rows = await restApi("rpc/admin_list_accounts", {method:"POST", body:"{}"}) || []; ADM.err = ""; } catch(e) { ADM.err = e.message; }
+  try { const inf = await restApi("rpc/admin_account_info", {method:"POST", body:"{}"}) || []; ADM.info = {}; inf.forEach(x => ADM.info[x.user_id] = x); } catch(e) { ADM.info = ADM.info || {}; }
+  ADM.busy = false; render(); }
+const ORG_PLANS = ["school","club","league","tournament","district"];
+const admLapsed = r => !!(r.plan && r.plan !== "free" && r.expires_at && new Date(r.expires_at) < new Date());
+const admGrp = r => { const p = admLapsed(r) ? "free" : (r.plan || "free"); return ORG_PLANS.includes(p) ? "org" : (["free","general","pro","team"].includes(p) ? p : "org"); };
+const admGroups = () => [["free","Free"],["general","General"],["pro","Pro"],["team","Team"],["org","Organizations (school, club, league…)"]];
+const admInfo = r => (r && r.user_id && ADM.info && ADM.info[r.user_id]) || {};
+const admKey = r => [r.name, r.email, r.user_id, admInfo(r).code, admInfo(r).phone, admInfo(r).stripe_customer, r.plan].filter(Boolean).join(" ").toLowerCase();
+const payKey = r => [r.name, r.email, r.customer, r.pi, r.sub, r.plan, (ADM.rows||[]).filter(a => a.user_id && a.user_id === r.app_user).map(a => admInfo(a).code).join(" ")].filter(Boolean).join(" ").toLowerCase();
+const admHit = k => { const q = (ADM.q||"").trim().toLowerCase(); return !q || q.split(/\s+/).every(w => k.includes(w)); };
+function admFilter(){ let n = 0, m = 0; document.querySelectorAll("[data-q]").forEach(el => { const hit = admHit(el.dataset.q); el.style.display = hit ? "" : "none"; if (hit) { if (el.dataset.kind === "acct") n++; else m++; } });
+  document.querySelectorAll("[data-grp]").forEach(hd => { const k = hd.dataset.grp; const vis = [...document.querySelectorAll('[data-kind="acct"][data-g="'+k+'"]')].filter(e => e.style.display !== "none").length; hd.style.display = vis ? "" : "none"; const nn = hd.querySelector("[data-grpn]"); if (nn) nn.textContent = "("+vis+")"; });
+  const c = $("#admQn"); if (c) c.textContent = (ADM.q||"").trim() ? n+" account"+(n===1?"":"s")+" · "+m+" payment"+(m===1?"":"s") : ""; }
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "admQ") { ADM.q = ev.target.value; admFilter(); } });
+function admDetail(i){ const r = (ADM.rows||[])[i]; if (!r) return; const inf = admInfo(r); const d = v => v ? new Date(v).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}) : "—";
+  const pays = (PAY.rows||[]).map((p, j) => [p, j]).filter(([p]) => (r.user_id && p.app_user === r.user_id) || (inf.stripe_customer && p.customer === inf.stripe_customer) || (r.email && p.email && p.email.toLowerCase() === r.email.toLowerCase()));
+  const line = (k, v, copy) => '<tr><td class="muted small" style="white-space:nowrap;padding-right:12px">'+k+'</td><td>'+(v || '<span class="muted">—</span>')+(copy ? ' <button class="btn sm" data-act="admCopy" data-v="'+esc(copy)+'">Copy</button>' : '')+'</td></tr>';
+  modal('<h3>'+esc(r.name || r.email || "Account")+(r.admin ? ' <span class="pill live">⭐ Super</span>' : '')+'</h3>'+
+    '<table style="width:100%;border-collapse:collapse;line-height:1.9">'+
+    line("Email", esc(r.email||""), r.email)+
+    line("User code", inf.code ? '<b style="font-family:ui-monospace,monospace;font-size:16px">'+esc(inf.code)+'</b>' : '<span class="muted">Not made yet (made when they open Your account)</span>', inf.code)+
+    line("Name", esc(r.name||""))+
+    line("Phone", esc(inf.phone||""))+
+    line("Signs in with", esc((inf.providers||"").replace(/\bemail\b/, "email & password/code")))+
+    line("Email confirmed", r.user_id ? (inf.confirmed ? "Yes" : "No") : "")+
+    line("Plan", esc(PLAN_NAMES[r.plan||"free"]||r.plan)+(r.plan_source ? ' <span class="muted small">('+esc(r.plan_source)+')</span>' : ''))+
+    line("Plan ends", r.plan && r.plan !== "free" ? (r.expires_at ? d(r.expires_at) : "No end date") : "")+
+    line("Teams · games", (r.teams||0)+' · '+(r.games||0))+
+    line("Joined", d(r.created_at))+
+    line("Last sign-in", d(r.last_sign_in))+
+    line("Stripe customer", esc(inf.stripe_customer||""), inf.stripe_customer)+
+    line("Subscription", esc(inf.plan_original||""))+
+    line("User ID", '<span class="small" style="font-family:ui-monospace,monospace">'+esc(r.user_id||"")+'</span>', r.user_id)+
+    '</table>'+
+    '<div class="sect" style="margin-top:12px"><h2>Payments</h2></div>'+
+    (!PAY.rows ? '<p class="muted small">Payments are still loading.</p>' : pays.length ? pays.map(([p, j]) => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line,#333);flex-wrap:wrap"><div class="grow">'+new Date(p.created*1000).toLocaleDateString()+' · '+esc(p.plan ? (PLAN_NAMES[p.plan]||p.plan) : "")+(p.term ? ' per '+esc(p.term) : '')+' · <b>'+money(p.amount, p.currency)+'</b> '+payStatus(p)+'</div>'+((p.amount - (p.refunded||0)) > 0 ? '<button class="btn red sm" data-act="payRefund" data-i="'+j+'">Refund</button>' : '')+'</div>').join("") : '<p class="muted small">No website payments.</p>')+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Close</button><button class="btn" data-act="admPickClose" data-i="'+i+'">Change plan</button></div>'); }
 function vAdmin(){
   if (!AUTH || !ACCT.admin) return '<div class="card"><h2 style="font-size:20px">Super account</h2><p class="muted">Sign in with a super account to manage accounts and plans.</p></div>';
   if (!ADM.rows && !ADM.busy && !ADM.err) setTimeout(admLoad, 0);
   const d = v => v ? new Date(v).toLocaleDateString() : "—";
   const planSel = (id, cur) => '<select id="'+id+'">'+ADMIN_PLANS.map(p => '<option value="'+p+'"'+((cur||"free")===p?' selected':'')+'>'+PLAN_NAMES[p]+'</option>').join("")+'</select>';
   let h = '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:10px;flex-wrap:wrap"><div class="grow"><h2 style="font-size:20px">⭐ Super account</h2><div class="muted small">Give any account a plan (General, Pro, Team or an organization plan), or move a team and its games to another account.</div></div><button class="btn sm" data-act="admReload">🔄 Refresh</button></div></div>';
+  h += '<div class="card" style="margin-bottom:12px;position:sticky;top:64px;z-index:5"><div class="row" style="gap:10px"><input id="admQ" type="search" class="grow" placeholder="🔍 Search name, email, user code (AL-…), phone, Stripe ID" value="'+esc(ADM.q||"")+'" autocomplete="off" style="font-size:16px"><span id="admQn" class="muted small" style="white-space:nowrap"></span></div></div>';
+  setTimeout(admFilter, 0);
   h += vPayments();
   h += '<div class="sect"><h2>Give a plan</h2></div><div class="card"><div class="grid g2" style="gap:10px"><label class="fld"><span>Email</span><input id="admEmail" type="email" placeholder="coach@example.com"></label><label class="fld"><span>Plan</span>'+planSel("admPlan","pro")+'</label><label class="fld"><span>Ends (leave empty for no end date)</span><input id="admExp" type="date"></label></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn red" data-act="admSetPlan">Save plan</button></div><p class="muted small" style="margin:6px 0 0">If the email has no account yet, the plan is waiting for them and starts when they first sign in.</p></div>';
   h += '<div class="sect"><h2>Change ownership</h2></div><div class="card"><div class="grid g2" style="gap:10px"><label class="fld"><span>From account (email)</span><input id="trFrom" type="email" list="admEmails" placeholder="current owner"></label><label class="fld"><span>To account (email)</span><input id="trTo" type="email" list="admEmails" placeholder="new owner"></label><label class="fld"><span>Team</span><select id="trTeam"><option value="">Load the owner\'s teams first</option></select></label><label class="fld"><span>How</span><select id="trCopy"><option value="0">Move (the old owner no longer has it)</option><option value="1">Copy (both have it)</option></select></label></div><div class="row" style="gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="admTeams">Load teams</button><button class="btn red" data-act="admTransfer">Transfer</button></div><p class="muted small" style="margin:6px 0 0">The new owner must have signed in once. A team moves with all of its games.</p></div>';
@@ -3963,8 +4002,12 @@ function vAdmin(){
   h += '<div class="sect"><h2>Accounts'+(ADM.rows ? ' ('+ADM.rows.length+')' : '')+'</h2></div>';
   if (ADM.err) h += '<div class="banner warn">'+esc(ADM.err)+'</div>';
   if (ADM.busy && !ADM.rows) h += '<div class="card muted">Loading…</div>';
-  if (ADM.rows) h += '<div class="tablewrap"><table class="box"><thead><tr><th>Email</th><th>Plan</th><th>Ends</th><th>Teams</th><th>Games</th><th>Joined</th><th>Last sign-in</th><th></th></tr></thead><tbody>'+
-    ADM.rows.map((r, i) => '<tr><td>'+(r.name ? '<b>'+esc(r.name)+'</b><br>' : '')+esc(r.email||"")+(r.admin?' <span class="pill live">⭐</span>':'')+'</td><td>'+esc(PLAN_NAMES[r.plan||"free"]||r.plan)+(r.plan_source && r.plan_source!=="admin" ? '<div class="muted small">'+esc(r.plan_source)+'</div>' : '')+'</td><td>'+d(r.expires_at)+'</td><td>'+(r.teams||0)+'</td><td>'+(r.games||0)+'</td><td>'+d(r.created_at)+'</td><td>'+d(r.last_sign_in)+'</td><td><button class="btn sm" data-act="admPick" data-i="'+i+'">Edit</button></td></tr>').join("")+'</tbody></table></div>';
+  if (ADM.rows) { const G = admGroups(), cnt = k => ADM.rows.filter(r => admGrp(r) === k).length;
+    h += '<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 10px">'+[["all","All", ADM.rows.length]].concat(G.map(g => [g[0], g[1], cnt(g[0])])).map(([k, lab, n]) => '<button class="btn sm'+((ADM.grp||"all") === k ? ' red' : '')+'" data-act="admGrp" data-v="'+k+'">'+esc(lab)+' <span class="muted" style="font-weight:500">'+n+'</span></button>').join("")+'</div>';
+    h += '<div class="tablewrap"><table class="box"><thead><tr><th>Email</th><th>Code</th><th>Plan</th><th>Ends</th><th>Teams</th><th>Games</th><th>Joined</th><th>Last sign-in</th><th></th></tr></thead><tbody>'+
+    G.filter(g => (ADM.grp||"all") === "all" || ADM.grp === g[0]).map(g => { const L = ADM.rows.map((r, i) => [r, i]).filter(([r]) => admGrp(r) === g[0]); if (!L.length) return "";
+      return '<tr data-grp="'+g[0]+'"><td colspan="9" style="background:rgba(255,255,255,.04);font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12px">'+esc(g[1])+' <span class="muted" data-grpn="'+g[0]+'">('+L.length+')</span></td></tr>'+
+      L.map(([r, i]) => '<tr data-kind="acct" data-g="'+g[0]+'" data-q="'+esc(admKey(r))+'"><td>'+(r.name ? '<b>'+esc(r.name)+'</b><br>' : '')+esc(r.email||"")+(r.admin?' <span class="pill live">⭐</span>':'')+'</td><td style="font-family:ui-monospace,monospace;white-space:nowrap">'+esc(admInfo(r).code||"—")+'</td><td>'+esc(PLAN_NAMES[r.plan||"free"]||r.plan)+(admLapsed(r) ? '<div class="muted small">ended</div>' : (r.plan_source && r.plan_source!=="admin" ? '<div class="muted small">'+esc(r.plan_source)+'</div>' : ''))+'</td><td>'+d(r.expires_at)+'</td><td>'+(r.teams||0)+'</td><td>'+(r.games||0)+'</td><td>'+d(r.created_at)+'</td><td>'+d(r.last_sign_in)+'</td><td style="white-space:nowrap"><button class="btn sm" data-act="admDetail" data-i="'+i+'">Details</button> <button class="btn sm" data-act="admPick" data-i="'+i+'">Edit</button></td></tr>').join(""); }).join("")+'</tbody></table></div>'; }
   return h;
 }
 function vPlans(){
@@ -5269,6 +5312,10 @@ document.addEventListener("click", async ev => {
       try { const r = await restApi("rpc/admin_transfer", {method:"POST", body:JSON.stringify({p_from:f, p_to:t, p_team:team, p_copy:copy})}); toast((copy ? "Copied " : "Moved ")+(r && r.moved || 0)+" items to "+t); ADM.rows = null; admLoad(); if (AUTH) syncPull(false); }
       catch(e) { toast("Transfer failed: "+e.message); } finally { el.disabled = false; } break; }
     case "buyPlan": buyPlan(d.k, d.v); break;
+    case "admGrp": ADM.grp = d.v; render(); break;
+    case "admDetail": if (!PAY.rows && !PAY.busy) payLoad(); admDetail(+d.i); break;
+    case "admPickClose": { closeModal(); const b = document.querySelector('[data-act="admPick"][data-i="'+d.i+'"]'); if (b) b.click(); break; }
+    case "admCopy": try { await navigator.clipboard.writeText(d.v); toast("Copied"); } catch(e) { toast(d.v); } break;
     case "payReload": PAY.rows = null; PAY.err = ""; payLoad(); break;
     case "payRefund": payRefundModal(+d.i); break;
     case "payCancel": payCancelModal(+d.i); break;
