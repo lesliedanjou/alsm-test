@@ -317,6 +317,11 @@ body .sideBy .sbR .card.plays .playCtl{top:0}
 .orLine{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .orLine:before,.orLine:after{content:"";flex:1;height:1px;background:var(--line)}
 select.mgSel{max-width:230px}
+.acctPlan{display:flex;align-items:center;gap:10px;margin:6px 0 4px}
+.acctPlan b{font-size:inherit;font-weight:700}
+.planBox{display:inline-block;padding:2px 12px;border:1.5px solid var(--line);border-radius:8px;background:transparent;font-weight:400;font-size:14px;line-height:1.5}
+.acctRole{margin:4px 0 2px;font-size:14px}
+.acctRole b{font-weight:800}
 select[data-mgrole],select.mgSel{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:14px}
 #admQ{-webkit-appearance:none;appearance:none;width:100%;background:var(--bg)!important;color:var(--text)!important;-webkit-text-fill-color:var(--text);caret-color:var(--red);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
 #admQ:focus{border-color:var(--red)}
@@ -1317,7 +1322,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.13";
+const APP_VERSION = "3.14";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1428,16 +1433,19 @@ async function authUserPut(body){ const tok = await authToken(); if (!tok) throw
   const r = await fetch(LIVE_URL+"/auth/v1/user", {method:"PUT", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify(body)});
   const j = await r.json().catch(() => null); if (!r.ok) throw new Error((j && (j.msg||j.error_description||j.message)) || ("Error "+r.status)); return j; }
 function userCodeLine(){ if (!AUTH) return '';
-  return '<div class="uCode">'+(ACCT.code ? '<span class="muted small">Your code</span><b>'+esc(ACCT.code)+'</b><button class="btn sm ghost" data-act="codeCopy">Copy</button>'+(navigator.share ? '<button class="btn sm ghost" data-act="codeShare">Share</button>' : '') : '<span class="muted small">Your code: loading…</span>')+'</div>'+
+  return '<div class="uCode">'+(ACCT.code ? '<span style="font-weight:800">Your code:</span><b>'+esc(ACCT.code)+'</b><button class="btn sm ghost" data-act="codeCopy">Copy</button>'+(navigator.share ? '<button class="btn sm ghost" data-act="codeShare">Share</button>' : '') : '<span class="muted small">Your code: loading…</span>')+'</div>'+
     (ACCT.code ? '<div class="muted small" style="margin-top:2px">Share your email and this code so people outside your team can message you or connect with you.</div>' : ''); }
 function accountCard(){
   if (!LIVE_NET) return "";
   if (!AUTH) return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:700">Not signed in</div><div class="muted small">Your stats are saved on this device. Sign in (free, optional) to keep them in the cloud and on all your devices.</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="signIn">Sign in</button><button class="btn red sm" data-act="signUp">Create account</button></div></div></div>';
   const when = SYNC.lastAt ? new Date(SYNC.lastAt).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "";
   if (MEM.list === null) { MEM.list = []; setTimeout(memLoad, 0); }
-  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="muted small">'+esc([AUTH.email||"", AUTH.phone ? "📱 "+phoneShow(AUTH.phone) : ""].filter(Boolean).join(" · "))+'</div>'+userCodeLine()+'<div class="muted small">'+(SYNC.err ? '⚠️ Not synced: '+esc(SYNC.err) : SYNC.q.size ? 'Saving to the cloud…' : '☁️ Synced'+(when ? ' · '+when : ''))+' · Plan: <b>'+esc(PLAN_NAMES[planNow()])+'</b></div></div></div>'+
+  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="muted small">'+esc([AUTH.email||"", AUTH.phone ? "📱 "+phoneShow(AUTH.phone) : ""].filter(Boolean).join(" · "))+'</div>'+
+    '<div class="acctPlan"><b>Plan</b><span class="planBox">'+esc(PLAN_NAMES[planNow()])+'</span></div>'+userCodeLine()+
+    '<div class="acctRole"><b>Your role:</b> <span>'+esc(roleName(myRole()))+'</span></div>'+
+    '<div class="muted small">'+(SYNC.err ? '⚠️ Not synced: '+esc(SYNC.err) : SYNC.q.size ? 'Saving to the cloud…' : '☁️ Synced'+(when ? ' · '+when : ''))+'</div></div></div>'+
     '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="syncNow">🔄 Sync now</button><button class="btn sm" data-act="pwSet">🔑 '+(AUTH.hasPw ? 'Change password' : 'Set a password')+'</button>'+(smsOn() ? '<button class="btn sm" data-act="phoneAdd">📱 '+(AUTH.phone ? 'Change phone' : 'Add phone for text sign-in')+'</button>' : '')+'<button class="btn sm" data-act="signOut">Sign out</button></div>'+
-    (ACCT.admin ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span style="font-weight:800;font-size:17px;letter-spacing:.01em;display:inline-flex;align-items:center;gap:6px"><span style="font-size:20px;line-height:1">⭐</span>Super account</span><button class="btn red sm" data-act="go" data-v="admin">Manage accounts &amp; plans</button></div>' : '')+'</div>';
+    (ACCT.admin || canManageAccts() ? '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span style="font-weight:800;font-size:17px;letter-spacing:.01em;display:inline-flex;align-items:center;gap:6px"><span style="font-size:20px;line-height:1">⭐</span>'+(ACCT.admin ? 'Super account' : esc(PLAN_NAMES[ACCT.plan.plan]||"Team")+' account')+'</span><button class="btn red sm" data-act="acctManage" data-v="'+(ACCT.admin ? 'admin' : 'manage')+'">Manage</button></div>' : '')+'</div>';
 }
 setInterval(() => { if (AUTH && document.visibilityState === "visible") syncPull(false); }, 45000);
 document.addEventListener("visibilitychange", () => { if (AUTH && document.visibilityState === "visible") { syncPull(false); storeRefresh(); } });
@@ -1486,20 +1494,23 @@ function allowed(f){ return PLAN_RANK[planNow()] >= PLAN_RANK[FEAT[f] || "genera
 function upsell(f, inModal){
   const cur = planNow(), limitHit = f === "games" || f === "teams", need = limitHit ? (cur === "free" ? "general" : cur === "general" ? "pro" : "org") : (FEAT[f] || "general");
   const lim = f === "games" ? gameLimit() : f === "teams" ? teamLimit() : 0, what = f === "games" ? "games" : "teams";
-  const msg = limitHit ? "Your "+PLAN_NAMES[cur]+" plan lets you add "+lim+" "+what+(cur === "free" && f === "games" ? " to try it out" : "")+", and you've reached it."+(f === "games" ? " You can still view all your games." : "")+(need === "org" ? " Team and organization plans have customized limits." : " Upgrade to "+PLAN_NAMES[need]+" for more.") : (FEAT_LABEL[f] || "This") + " is part of the " + PLAN_NAMES[need] + " plan.";
+  const msg = limitHit ? "Your "+PLAN_NAMES[cur]+" plan lets you add "+lim+" "+what+(cur === "free" && f === "games" ? " to try it out" : GAME_PER_YEAR[cur] && f === "games" ? " a year" : "")+", and you've reached it."+(f === "games" ? " You can still view all your games." : "")+(need === "org" ? " Team and organization plans have customized limits." : " Upgrade to "+PLAN_NAMES[need]+" for more.") : (FEAT_LABEL[f] || "This") + " is part of the " + PLAN_NAMES[need] + " plan.";
   if (inModal) { toast(msg + " See Settings → Plans."); return; }
-  modal('<h3>'+(limitHit ? (f === "games" ? "Game limit reached" : "Team limit reached") : (need === "pro" ? "⭐ Pro" : "General")+' feature')+'</h3><p>'+esc(msg)+'</p>'+(limitHit ? '<p class="muted small">Games you can add: Free 3 · General 30 · Pro 300. Teams: Free 1 · General 3 · Pro 10. Team and organization plans: customized. Your games and teams are safe.</p>' : '')+
+  modal('<h3>'+(limitHit ? (f === "games" ? "Game limit reached" : "Team limit reached") : (need === "pro" ? "⭐ Pro" : "General")+' feature')+'</h3><p>'+esc(msg)+'</p>'+(limitHit ? '<p class="muted small">Games you can add: Free 3 · General 50 a year · Pro 500 a year. Teams: Free 1 · General 3 · Pro 10. Team and organization plans: customized. Your games and teams are safe.</p>' : '')+
     '<div class="sheetBtns"><button class="btn" data-act="close">Not now</button><button class="btn red" data-act="goPlans">See plans</button></div>');
 }
 function photosUsed(){ const m = new Date().toISOString().slice(0,7), u = S.settings.photoUse; return u && u.m === m ? u.n : 0; }
 function photoCount(){ if (!LIVE_NET) return; const m = new Date().toISOString().slice(0,7), u = S.settings.photoUse; S.settings.photoUse = {m, n: (u && u.m === m ? u.n : 0) + 1}; persist("settings", "photoUse"); }
-const GAME_LIMIT = {free:3, general:30, pro:300}, TEAM_LIMIT = {free:1, general:3, pro:10}; // games you can add; viewing is unlimited. Team and organization plans: customized
+const GAME_LIMIT = {free:3, general:50, pro:500}, TEAM_LIMIT = {free:1, general:3, pro:10}; // games you can add; viewing is unlimited. Team and organization plans: customized
 function teamLimit(){ const v = TEAM_LIMIT[planNow()]; return v == null ? Infinity : v; }
 function gameLimit(){ const v = GAME_LIMIT[planNow()]; return v == null ? Infinity : v; }
+const GAME_PER_YEAR = {general:true, pro:true}; // General and Pro: games added in the last 12 months; Free: 3 in all
+function gameAddedAt(id, g){ const t = parseInt(String(id).slice(0, 8), 36); if (t > 1.5e12 && t < 4e12) return t; const d = Date.parse(g && g.date); return isNaN(d) ? Date.now() : d; }
+function gamesUsed(){ const ids = Object.keys(S.games); if (!GAME_PER_YEAR[planNow()]) return ids.length; const since = Date.now() - 365 * 864e5; return ids.filter(id => gameAddedAt(id, S.games[id]) >= since).length; }
 function gateAct(a, d){ // returns false to stop the action
   if (FOLLOW || !LIVE_NET) return true;
   const plan = planNow();
-  if ((a === "newGame" || a === "ngLive") && Object.keys(S.games).length >= gameLimit()) { upsell("games"); return false; }
+  if ((a === "newGame" || a === "ngLive") && gamesUsed() >= gameLimit()) { upsell("games"); return false; }
   if (a === "newTeam" && Object.keys(S.teams).length >= teamLimit()) { upsell("teams"); return false; }
   if ((a === "csv" || a === "copyCsv") && !allowed("exports")) { upsell("exports"); return false; }
   if (a === "pdf" && !allowed(d.kind === "allplayers" ? "allpdf" : "exports")) { upsell(d.kind === "allplayers" ? "allpdf" : "exports"); return false; }
@@ -3904,11 +3915,11 @@ function memberForm(oid){
 }
 const PRICING = { // keep in step with docs/Pricing.md and mobile-starter/src/billing/plans.ts
   free:{name:"Free", who:"Try it out", prices:[["$0",""]], note:"Your first 3 games"},
-  general:{name:"General", who:"Parents, players and fans who keep stats", prices:[["$4.99","per month"],["$29.99","per year"],["$54.99","for 2 years · save $4.99"]]},
-  pro:{name:"Pro", who:"Coaches, trainers and serious scorekeepers", prices:[["$9.99","per month"],["$79.99","per year"],["$149.99","for 2 years · save $9.99"]]}
+  general:{name:"General", who:"Parents, players and fans who keep stats", prices:[["$2.99","per month"],["$29.99","per year"],["$39.99","for 2 years · save $19.99"]]},
+  pro:{name:"Pro", who:"Coaches, trainers and serious scorekeepers", prices:[["$7.99","per month"],["$69.99","per year"],["$89.99","for 2 years · save $49.99"]]}
 };
 const PLAN_ROWS = [ // [feature, free, general, pro]: true / false / text
-  ["Games you can add", "3", "30", "300"],
+  ["Games you can add", "3", "50 per year", "500 per year"],
   ["Games you can view", "Your games + shared", "Unlimited", "Unlimited"],
   ["Teams", "1", "3", "10"],
   ["Live tracking, box scores, play-by-play and timeline", true, true, true],
@@ -3942,9 +3953,9 @@ function buyBtns(k){
 }
 function planStatus(){
   if (!LIVE_NET) return "";
-  cfgLoad(false); const mine = planNow(), native = false, lim = gameLimit(), used = Object.keys(S.games).length, gl = Math.max(0, lim - used);
+  cfgLoad(false); const mine = planNow(), native = false, lim = gameLimit(), used = gamesUsed(), gl = Math.max(0, lim - used);
   return '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow">'+(AUTH ? '<h2 style="font-size:22px;margin-bottom:2px">Manage account &amp; plan</h2><div class="muted small">'+esc(AUTH.name ? AUTH.name+' · ' : '')+esc(AUTH.email||'')+'</div>'+userCodeLine()+'<div class="acctType"><span class="muted small">Account type</span><span class="pill live">'+esc(PLAN_NAMES[mine])+'</span></div>' : '<div class="muted small">Your plan</div><div class="disp" style="font-size:22px">'+PLAN_NAMES[mine]+'</div>')+
-    (isFinite(lim) ? '<div class="muted small">'+Math.min(used, lim)+' of '+lim+' games added'+(gl ? ' · '+gl+' left' : '')+' · '+Object.keys(S.teams).length+' of '+teamLimit()+' team'+(teamLimit()===1?'':'s')+'</div>' : '<div class="muted small">Games and teams: customized for your plan</div>')+'</div>'+
+    (isFinite(lim) ? '<div class="muted small">'+Math.min(used, lim)+' of '+lim+' games added'+(GAME_PER_YEAR[mine] ? ' in the last 12 months' : '')+(gl ? ' · '+gl+' left' : '')+' · '+Object.keys(S.teams).length+' of '+teamLimit()+' team'+(teamLimit()===1?'':'s')+'</div>' : '<div class="muted small">Games and teams: customized for your plan</div>')+'</div>'+
     (native ? '<button class="btn sm" data-act="restore">Restore purchases</button>'+(mine !== "free" ? '<button class="btn sm ghost" data-act="manageSubs">Manage</button>' : '') : '')+
     billingBtn()+(!AUTH ? '<button class="btn sm '+(native ? 'ghost' : 'red')+'" data-act="signIn">Sign in</button>' : '')+'</div>'+
     (AUTH ? '<p class="muted small" style="margin:10px 0 0">General and Pro are billed by Stripe on alsportsmedia.com and renew until you cancel with Manage billing. <a href="'+WEB_URL+'/live/terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a> · <a href="'+WEB_URL+'/live/privacy/" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>' : '')+
@@ -4153,11 +4164,11 @@ function vPlans(){
     ["League","$999/yr · $499/season","Games and teams: customized","Standings · league leaders · neutral scorekeepers"],
     ["Tournament","$199/event · $1,499/yr","Games and teams: customized","Event page · brackets · all-tournament leaders · QR codes for families"],
     ["District","$2,499/yr","Games and teams: customized","Every school's dashboard · district leaders · SSO and data agreement"]];
-  return planStatus()+'<div class="card" style="margin-bottom:12px"><h2 style="font-size:20px">Plans</h2><p class="muted small" style="margin:6px 0 0">Start free with your first 3 games, no card needed. General can add up to 30 games and 3 teams; Pro up to 300 games and 10 teams. General and Pro can view unlimited games. Need more? Team and organization plans are customized. General and Pro are bought on alsportsmedia.com with secure checkout by Stripe, monthly, yearly or every 2 years. Viewing stats someone shares with you is always free.</p></div>'+
+  return planStatus()+'<div class="card" style="margin-bottom:12px"><h2 style="font-size:20px">Plans</h2><p class="muted small" style="margin:6px 0 0">Start free with your first 3 games, no card needed. General can add up to 50 games a year and 3 teams; Pro up to 500 games a year and 10 teams. General and Pro can view unlimited games. Need more? Team and organization plans are customized. General and Pro are bought on alsportsmedia.com with secure checkout by Stripe, monthly, yearly or every 2 years. Viewing stats someone shares with you is always free.</p></div>'+
     '<div class="grid g3 planGrid">'+card("free")+card("general")+card("pro", true)+'</div>'+
     '<div class="sect"><h2>Compare plans</h2></div><div class="tablewrap"><table class="box planCmp"><thead><tr><th>Feature</th><th>Free</th><th>General</th><th class="sort">Pro</th><th>Team / Org</th></tr></thead><tbody>'+
       PLAN_ROWS.map(r => '<tr><td>'+esc(r[0])+'</td><td>'+ck(r[1])+'</td><td>'+ck(r[2])+'</td><td>'+ck(r[3])+'</td><td>'+ck(r[0]==="Games you can view" ? "Unlimited" : /^(Games you can add|Teams)$/.test(r[0]) ? "Customized" : true)+'</td></tr>').join("")+
-      '<tr class="tot"><td>Price</td><td>$0</td><td>$4.99/mo<br>$29.99/yr<br>$54.99/2 yrs</td><td>$9.99/mo<br>$79.99/yr<br>$149.99/2 yrs</td><td>See below</td></tr></tbody></table></div>'+
+      '<tr class="tot"><td>Price</td><td>$0</td><td>$2.99/mo<br>$29.99/yr<br>$39.99/2 yrs</td><td>$7.99/mo<br>$69.99/yr<br>$89.99/2 yrs</td><td>See below</td></tr></tbody></table></div>'+
     '<div class="sect"><h2>Organizations</h2></div><p class="muted small" style="margin:0 2px 10px">Bought on the web or by invoice, then unlocked when the admin signs in. Every team in the organization gets Pro.</p>'+webCard("Get started or sign in on the web")+'<div style="height:10px"></div><div class="grid g2">'+
     orgs.map(([n,pr,who,f])=>'<div class="card"><div class="disp" style="font-size:20px">'+n+'</div><div class="muted small">'+who+'</div><div class="disp" style="font-size:18px;margin:10px 0;color:#fff">'+pr+'</div><div class="small" style="color:#cfcfd6">'+f.split(" · ").map(x=>'✓ '+esc(x)).join("<br>")+'</div></div>').join("")+'</div>'+
     '<p class="muted small" style="margin-top:12px">Prices in US dollars. Plans renew until you cancel; cancel any time with Manage billing.</p>'+
@@ -4818,7 +4829,7 @@ function vSettings(){
   return statusBanner()+'<div class="card" style="text-align:center"><div class="badge" style="width:120px;margin:0 auto 10px;border-radius:16px;padding:8px"><img src="'+LOGO+'" alt="" style="width:100%"></div><h2 style="font-size:22px">BASKETBALL STATS</h2><div class="muted small">by AL Sports Media · '+(mode==="cloud"||AUTH?"Synced to your account":"Saved on this device")+'</div></div>'+
   (LIVE_NET ? '<div class="sect"><h2>Account</h2></div>'+accountCard()+(AUTH && !SHARE ? memSection() : '') : '')+
   '<div class="sect"><h2>Access level (demo)</h2></div><div class="card"><p class="muted small" style="margin-top:0">Preview what each role can do. In the store app this comes from each person\'s sign-in.</p><div class="chks">'+ROLES.map(([k,l])=>'<button class="chk '+(myRole()===k?"on":"")+'" data-act="setRole" data-r="'+k+'">'+l+'</button>').join("")+'</div><p class="small" style="margin:10px 0 0">'+esc(ROLES.find(r=>r[0]===myRole())[2])+'</p></div>'+
-  '<div class="sect"><h2>Plans</h2></div><button class="card item" data-act="go" data-v="plans" style="width:100%"><div class="av" style="background:var(--red);border-color:transparent">$</div><div class="grow"><div style="font-weight:700">Plans &amp; pricing</div><div class="muted small">Free (3 games), General (30 games), Pro (300 games, 10 teams) and organization plans</div></div>'+I.chev+'</button>'+
+  '<div class="sect"><h2>Plans</h2></div><button class="card item" data-act="go" data-v="plans" style="width:100%"><div class="av" style="background:var(--red);border-color:transparent">$</div><div class="grow"><div style="font-weight:700">Plans &amp; pricing</div><div class="muted small">Free (3 games), General (50 games a year), Pro (500 games a year, 10 teams) and organization plans</div></div>'+I.chev+'</button>'+
   '<div class="sect"><h2>Appearance</h2></div><div class="card"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:600">Background</div><div class="muted small">Black or white, on this device</div></div><div class="seg themeSeg"><button class="'+(P.theme!=="light"?"on":"")+'" data-act="setTheme" data-v="dark">⚫ Black</button><button class="'+(P.theme==="light"?"on":"")+'" data-act="setTheme" data-v="light">⚪ White</button></div></div></div>'+
   '<div class="sect"><h2>Tracking</h2></div><div class="card" style="padding:4px 16px">'+
   sw("prompts","Smart prompts","Ask for the assist after a make and the rebound after a miss")+
@@ -5441,6 +5452,7 @@ document.addEventListener("click", async ev => {
       catch(e) { toast("Transfer failed: "+e.message); } finally { el.disabled = false; } break; }
     case "buyPlan": buyPlan(d.k, d.v); break;
     case "shareOpen": shareOpen(+d.i); break;
+    case "acctManage": closeModal(); if (d.v === "admin") go("admin"); else root("manage"); break;
     case "shareExit": shareExit(); break;
     case "joinOpen": if (!AUTH) { signInModal(null, null, false); break; } joinModal(""); break;
     case "joinGo": { el.disabled = true; const ok = await joinRun(($("#joinCode")||{}).value, ($("#joinRole")||{}).value); if (!ok) el.disabled = false; break; }
