@@ -316,6 +316,7 @@ body .sideBy .sbR .card.plays .playCtl{top:0}
 .oaA{background:#000;color:#fff;border:1px solid #333}
 .orLine{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .orLine:before,.orLine:after{content:"";flex:1;height:1px;background:var(--line)}
+select[data-mgrole]{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:14px}
 #admQ{-webkit-appearance:none;appearance:none;width:100%;background:var(--bg)!important;color:var(--text)!important;-webkit-text-fill-color:var(--text);caret-color:var(--red);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
 #admQ:focus{border-color:var(--red)}
 #admQ::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted);opacity:1}
@@ -1002,9 +1003,10 @@ let S = { teams:{}, games:{}, orgs:{} };
 try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); if (c && c.teams) S = c; } catch(e) {}
 S.orgs = S.orgs || {}; S.settings = S.settings || {}; hustleSync();
 let FOLLOW = null; // when following a live code: {code, name, kind, own: your data, ownStack}
+let SHARE = null;  // when working in another account you belong to: {owner, name, role, own, ownStack, wasView}
 let db = null, readOnly = false, mode = "starting", loadNote = "", downloads = null;
 const pending = {}, inflight = {};
-function cacheLocal(){ if (FOLLOW) return; try { localStorage.setItem(CACHE_KEY, JSON.stringify(S)); } catch(e) {} }
+function cacheLocal(){ if (FOLLOW || SHARE) return; try { localStorage.setItem(CACHE_KEY, JSON.stringify(S)); } catch(e) {} }
 function pregame(g){ return g && !(g.ev||[]).length && !(g.gsec > 0) && !g.clockOn && !g.imported && !g.manual; }
 function startOrderIdx(L, players){ // starting five first, then the starting bench order, then everyone else by number
   const st = (L && L.starters) || [], ord = (L && L.order) || [];
@@ -1038,6 +1040,9 @@ function snapLineup(g){ // the lineup as set before tip-off is what the next gam
   g.lineup = {starters:(g.onCourt||[]).slice(), order:(g.order||[]).slice(), active:(g.active||[]).slice(), roster:((t&&t.players)||[]).map(p=>p.id)};
 }
 function persist(coll, id){
+  if (SHARE) { if (coll === "settings") { syncQueue(coll, id); return; } // your own settings still save to your account
+    if (S[coll] && S[coll][id] && typeof S[coll][id] === "object") S[coll][id]._ut = Date.now();
+    if (SHARE.role === "write") shareQueue(coll, id); return; }
   if (FOLLOW) return; // following someone else's code: nothing here is ours to save
   if (S[coll] && S[coll][id] && typeof S[coll][id] === "object") S[coll][id]._ut = Date.now(); // last-changed time, for syncing devices
   liveQueue(coll, id); syncQueue(coll, id);
@@ -1256,6 +1261,28 @@ function exitFollow(){
   hustleSync(); try { if (/follow|code=/.test(location.hash+location.search)) history.replaceState(null, "", location.pathname); } catch(e) {}
   cacheLocal(); render();
 }
+/* ---------- shared accounts (Manage): work in an account you belong to ---------- */
+var SHQ = {q:new Map(), t:null, err:""};
+async function shareOpen(i){ const m = (MEM.list||[])[i]; if (!m || m.status !== "active") return;
+  if (FOLLOW) exitFollow(); if (SHARE) shareExit(true);
+  toast("Opening "+(m.name||m.email)+"…");
+  try { let rows = [], from = 0;
+    for (;;) { const page = await restApi("user_docs?select=coll,id,data&user_id=eq."+m.owner+"&deleted=eq.false&coll=in.(teams,games,orgs)", {headers:{Range:from+"-"+(from+499)}}) || []; rows = rows.concat(page); if (page.length < 500) break; from += 500; }
+    const S2 = {}; Object.keys(S).forEach(k => { if (!["teams","games","orgs"].includes(k)) S2[k] = S[k]; }); S2.teams = {}; S2.games = {}; S2.orgs = {};
+    rows.forEach(r => { if (S2[r.coll] && r.data) S2[r.coll][r.id] = r.data; });
+    SHARE = {owner:m.owner, name:m.name || m.email, email:m.email, role:m.role, own:S, ownStack:stack, wasView:viewOnly};
+    S = S2; viewOnly = m.role !== "write"; hustleSync(); closeModal();
+    stack = viewOnly ? [{v:"box"}] : [{v:"home"}]; window.scrollTo(0,0); render();
+    toast((m.role === "write" ? "Working in " : "Viewing ")+(m.name || m.email)+"'s account");
+  } catch(e) { toast("Couldn't open that account: "+e.message); } }
+function shareExit(quiet){ if (!SHARE) return; shareFlush();
+  S = SHARE.own; stack = SHARE.ownStack && SHARE.ownStack.length ? SHARE.ownStack : [{v:"home"}]; viewOnly = SHARE.wasView; SHARE = null; hustleSync();
+  if (!quiet) { window.scrollTo(0,0); render(); toast("Back to your account"); } }
+function shareQueue(coll, id){ if (!SHARE) return; SHQ.q.set(coll+"\u0001"+id, {coll, id, owner:SHARE.owner}); clearTimeout(SHQ.t); SHQ.t = setTimeout(shareFlush, 700); }
+async function shareFlush(){ clearTimeout(SHQ.t); if (!SHQ.q.size) return; const items = [...SHQ.q.values()]; SHQ.q.clear();
+  const rows = items.map(({coll, id, owner}) => { const d = SHARE && SHARE.owner === owner && S[coll] ? S[coll][id] : undefined; return {user_id:owner, coll, id, data: d ? clone(d) : null, deleted: !d, updated_at:new Date((d && d._ut) || Date.now()).toISOString()}; });
+  try { for (let i = 0; i < rows.length; i += 40) await restApi("user_docs?on_conflict=user_id,coll,id", {method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(rows.slice(i, i+40))}); SHQ.err = ""; }
+  catch(e) { SHQ.err = e.message; toast("Changes didn't save to the shared account: "+e.message); } }
 async function followRefresh(gid){
   if (!FOLLOW) return; const code = FOLLOW.code;
   try {
@@ -1285,7 +1312,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.12";
+const APP_VERSION = "3.13";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1328,7 +1355,7 @@ async function syncPush(){
   catch(e) { SYNC.err = e.message; items.forEach(x => SYNC.q.set(x.coll+"\u0001"+x.id, x)); clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 20000); }
 }
 async function syncPull(full){
-  if (!AUTH || !LIVE_NET || SYNC.pulling || FOLLOW) return; SYNC.pulling = true;
+  if (!AUTH || !LIVE_NET || SYNC.pulling || FOLLOW || SHARE) return; SYNC.pulling = true;
   try {
     const since = (!full && P.syncSince) ? "&updated_at=gt."+encodeURIComponent(P.syncSince) : "";
     let rows = [], from = 0;
@@ -1376,7 +1403,8 @@ async function siFinish(j){ authSet(j); AUTH.since = Date.now(); authSave(); P.s
   toast(SI_CREATE ? "Account ready — your stats are now saved to the cloud" : "Signed in — syncing your stats");
   if (SI_NAME && SI_NAME !== AUTH.name) { try { await nameSave(SI_NAME); } catch(e) {} } SI_NAME = "";
   await syncPull(true); await acctRefresh(); storeSetActive(STORE.active); render();
-  let pend = ""; try { pend = sessionStorage.getItem("alsm-buy") || ""; sessionStorage.removeItem("alsm-buy"); } catch(e) {}
+  let pend = "", pj = ""; try { pend = sessionStorage.getItem("alsm-buy") || ""; sessionStorage.removeItem("alsm-buy"); pj = sessionStorage.getItem("alsm-join") || ""; sessionStorage.removeItem("alsm-join"); } catch(e) {}
+  if (pj) setTimeout(() => joinModal(pj), 400);
   if (wasReset) pwModal(true); else if (pend && /^(general|pro)_(month|year|2year)$/.test(pend)) { const [pk, pp] = pend.split("_"); buyPlan(pk, pp); } else if (!AUTH.name) nameModal(true); }
 async function oauthReturn(){ const h = new URLSearchParams(location.hash.replace(/^#/, "")); if (!h.get("access_token") && !h.get("error")) return;
   try { history.replaceState(null, "", location.pathname + location.search); } catch(e) {}
@@ -1401,6 +1429,7 @@ function accountCard(){
   if (!LIVE_NET) return "";
   if (!AUTH) return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:700">Not signed in</div><div class="muted small">Your stats are saved on this device. Sign in (free, optional) to keep them in the cloud and on all your devices.</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="signIn">Sign in</button><button class="btn red sm" data-act="signUp">Create account</button></div></div></div>';
   const when = SYNC.lastAt ? new Date(SYNC.lastAt).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "";
+  if (MEM.list === null) { MEM.list = []; setTimeout(memLoad, 0); }
   return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="muted small">'+esc([AUTH.email||"", AUTH.phone ? "📱 "+phoneShow(AUTH.phone) : ""].filter(Boolean).join(" · "))+'</div>'+userCodeLine()+'<div class="muted small">'+(SYNC.err ? '⚠️ Not synced: '+esc(SYNC.err) : SYNC.q.size ? 'Saving to the cloud…' : '☁️ Synced'+(when ? ' · '+when : ''))+' · Plan: <b>'+esc(PLAN_NAMES[planNow()])+'</b></div></div></div>'+
     '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="syncNow">🔄 Sync now</button><button class="btn sm" data-act="pwSet">🔑 '+(AUTH.hasPw ? 'Change password' : 'Set a password')+'</button>'+(smsOn() ? '<button class="btn sm" data-act="phoneAdd">📱 '+(AUTH.phone ? 'Change phone' : 'Add phone for text sign-in')+'</button>' : '')+'<button class="btn sm" data-act="signOut">Sign out</button></div>'+
     (ACCT.admin ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span style="font-weight:800;font-size:17px;letter-spacing:.01em;display:inline-flex;align-items:center;gap:6px"><span style="font-size:20px;line-height:1">⭐</span>Super account</span><button class="btn red sm" data-act="go" data-v="admin">Manage accounts &amp; plans</button></div>' : '')+'</div>';
@@ -1409,9 +1438,9 @@ setInterval(() => { if (AUTH && document.visibilityState === "visible") syncPull
 document.addEventListener("visibilitychange", () => { if (AUTH && document.visibilityState === "visible") { syncPull(false); storeRefresh(); } });
 
 /* ---------- plans & subscriptions ---------- */
-const PLAN_NAMES = {free:"Free", general:"General", pro:"Pro", team:"Team", school:"School", club:"Club", league:"League", tournament:"Tournament", district:"District"};
-const PLAN_RANK = {free:0, general:1, pro:2, team:2, school:2, club:2, league:2, tournament:2, district:2}; // team and organization plans include everything in Pro
-const ADMIN_PLANS = ["free","general","pro","team","school","club","league","tournament","district"];
+const PLAN_NAMES = {free:"Free", general:"General", pro:"Pro", team:"Team", organization:"Organization", school:"School", club:"Club", league:"League", tournament:"Tournament", district:"District"};
+const PLAN_RANK = {free:0, general:1, pro:2, team:2, organization:2, school:2, club:2, league:2, tournament:2, district:2}; // team and organization plans include everything in Pro
+const ADMIN_PLANS = ["free","general","pro","team","organization","school","club","league","tournament","district"];
 const STORE_IDS = {"alsm.general.monthly":"general", "alsm.general.annual":"general", "alsm.general.2year":"general", "alsm.pro.monthly":"pro", "alsm.pro.annual":"pro", "alsm.pro.2year":"pro"};
 const STORE_ORDER = [["general",[["alsm.general.monthly","per month"],["alsm.general.annual","per year"],["alsm.general.2year","for 2 years"]]],["pro",[["alsm.pro.monthly","per month"],["alsm.pro.annual","per year"],["alsm.pro.2year","for 2 years"]]]];
 const TWO_YEARS_MS = 2 * 365.25 * 864e5;
@@ -1426,6 +1455,7 @@ async function acctRefresh(){
     const r = rows[0]; ACCT.plan = r ? {plan:r.plan, expires: r.expires_at ? Date.parse(r.expires_at) : null, src:r.source} : null;
     ACCT.admin = !!(await restApi("rpc/is_admin", {method:"POST", body:"{}"}));
     try { ACCT.code = await restApi("rpc/my_user_code", {method:"POST", body:"{}"}) || ACCT.code; } catch(e) {}
+    try { ACCT.seat = await restApi("rpc/my_seat_plan", {method:"POST", body:"{}"}) || null; MEM.list = await restApi("rpc/my_memberships", {method:"POST", body:"{}"}) || []; } catch(e) {}
     Object.entries(S.teams).forEach(([tid, t]) => { if (t.live && t.live.code && t.live.secret) restApi("rpc/team_code_set", {method:"POST", body:JSON.stringify({p_code:t.live.code, p_secret:t.live.secret, p_tid:tid, p_team_name:t.name||""})}).catch(() => {}); });
     connLoad(true); goalsLoad(true);
     try { localStorage.setItem("alsm-acct", JSON.stringify(ACCT)); } catch(e) {}
@@ -1441,6 +1471,8 @@ function planNow(){
   (STORE.active||[]).forEach(t => { const x = txPlan(t, now); if (x && PLAN_RANK[x.plan] > PLAN_RANK[best]) best = x.plan; });
   const c = S.settings && S.settings.plan; // carried by your account, so the website knows your plan too
   if (c && c.plan && PLAN_RANK[c.plan] > PLAN_RANK[best] && (!c.expires || c.expires > now)) best = c.plan;
+  const se = AUTH && ACCT.seat; // a plan that comes with being an active member of a Team-or-higher account
+  if (se && PLAN_RANK[se] > PLAN_RANK[best]) best = se;
   const sv = AUTH && ACCT.plan; // set on the server (by a super account, or a web/organization purchase)
   if (sv && sv.plan && PLAN_RANK[sv.plan] >= PLAN_RANK[best] && (!sv.expires || sv.expires > now)) best = sv.plan;
   return best;
@@ -2314,14 +2346,14 @@ function acctMenuItems(item){ // shared by both Game Menus
 }
 function renderChrome(){
   const c = cur(), isRoot = stack.length===1;
-  const titles = {action:"Action", inbox:"Messages", home:"", teams:"TTO", settings:"Settings", orgs:"Organizations", plans:(LIVE_NET && AUTH ? "Manage account & plan" : "Plans & Pricing"), admin:"Super account", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat", thread:"Messages", vision:"Vision Board"};
+  const titles = {action:"Action", inbox:"Messages", home:"", teams:"TTO", settings:"Settings", orgs:"Organizations", plans:(LIVE_NET && AUTH ? "Manage account & plan" : "Plans & Pricing"), admin:"Super account", manage:"Manage", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat", thread:"Messages", vision:"Vision Board"};
   let title = titles[c.v] ?? "";
   if (c.v==="org"){ const o=S.orgs[c.id]; title = o? o.name : "Organization"; }
   if (c.v==="team"){ const t=S.teams[c.id]; title = t? t.name : "Team"; }
   if (c.v==="upload") title = "Upload Stats";
   if (c.v==="player"){ const t=S.teams[c.tid], p=t&&(t.players||[]).find(x=>x.id===c.pid); title = p? "#"+p.num+(pShort(p)?" "+pShort(p):"") : "Player"; }
   if (c.v==="box" && c.all) title = "All games"; else if (c.v==="live"||c.v==="box"){ const g=S.games[c.id]; title = g? (c.v==="live"?"Live: ":"")+"vs "+g.opp : "Game"; }
-  const nav = [["home","Home"],["action","Action"],["teams","TTO"],["settings","Settings"]];
+  const nav = [["home","Home"],["action","Action"],["teams","TTO"]].concat(canManageAccts() ? [["manage","Manage"]] : []).concat([["settings","Settings"]]);
   $("#top").innerHTML =
     (isRoot ? '<div class="brand"><div class="badge"><img src="'+esc(brand().logo)+'" alt="'+esc(brand().title)+'"></div>'+(c.v==="home"?'<div><div class="disp" style="font-size:18px;line-height:1;text-transform:uppercase">'+esc(brand().title)+'</div><div class="muted small">'+esc(brand().sub)+'</div></div>':'')+'</div>'
             : '<button class="iconbtn" data-act="back" aria-label="Back">'+I.back+'</button>') +
@@ -2335,6 +2367,7 @@ function renderChrome(){
     '<button class="'+(stack[0].v==="home"?"on":"")+'" data-act="root" data-v="home">'+I.home+'Home</button>'+
     '<button class="'+(stack[0].v==="action"?"on":"")+'" data-act="root" data-v="action">'+I.act+'Action</button>'+
     '<button class="'+((stack[0].v==="teams"||stack[0].v==="orgs")&&c.v!=="box"?"on":"")+'" data-act="root" data-v="teams">'+I.team+'TTO</button>'+
+    (canManageAccts() ? '<button class="'+(stack[0].v==="manage"?"on":"")+'" data-act="root" data-v="manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4-.2 4.1 1.3 4.6 4"/></svg>Manage</button>' : '')+
     (canEdit()?'<button data-act="newGame"><span class="plus">'+I.plus+'</span>New Game</button>':'')+
     '<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/></svg>Box Scores</button>'+
     '<button data-act="homeMenu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>Game Menu</button>'+
@@ -3947,10 +3980,10 @@ function payCancelModal(i){ const r = PAY.rows[i]; if (!r) return; const end = r
 async function admLoad(){ ADM.busy = true; render(); try { ADM.rows = await restApi("rpc/admin_list_accounts", {method:"POST", body:"{}"}) || []; ADM.err = ""; } catch(e) { ADM.err = e.message; }
   try { const inf = await restApi("rpc/admin_account_info", {method:"POST", body:"{}"}) || []; ADM.info = {}; inf.forEach(x => ADM.info[x.user_id] = x); } catch(e) { ADM.info = ADM.info || {}; }
   ADM.busy = false; render(); }
-const ORG_PLANS = ["school","club","league","tournament","district"];
+const ORG_PLANS = ["organization","school","club","league","tournament","district"];
 const admLapsed = r => !!(r.plan && r.plan !== "free" && r.expires_at && new Date(r.expires_at) < new Date());
 const admGrp = r => { const p = admLapsed(r) ? "free" : (r.plan || "free"); return ORG_PLANS.includes(p) ? "org" : (["free","general","pro","team"].includes(p) ? p : "org"); };
-const admGroups = () => [["free","Free"],["general","General"],["pro","Pro"],["team","Team"],["org","Organizations (school, club, league…)"]];
+const admGroups = () => [["free","Free"],["general","General"],["pro","Pro"],["team","Team"],["org","Organizations (organization, school, club, league…)"]];
 const admInfo = r => (r && r.user_id && ADM.info && ADM.info[r.user_id]) || {};
 const admKey = r => [r.name, r.email, r.user_id, admInfo(r).code, admInfo(r).phone, admInfo(r).stripe_customer, r.plan].filter(Boolean).join(" ").toLowerCase();
 const payKey = r => [r.name, r.email, r.customer, r.pi, r.sub, r.plan, (ADM.rows||[]).filter(a => a.user_id && a.user_id === r.app_user).map(a => admInfo(a).code).join(" ")].filter(Boolean).join(" ").toLowerCase();
@@ -3959,6 +3992,15 @@ function admFilter(){ let n = 0, m = 0; document.querySelectorAll("[data-q]").fo
   document.querySelectorAll("[data-grp]").forEach(hd => { const k = hd.dataset.grp; const vis = [...document.querySelectorAll('[data-kind="acct"][data-g="'+k+'"]')].filter(e => e.style.display !== "none").length; hd.style.display = vis ? "" : "none"; const nn = hd.querySelector("[data-grpn]"); if (nn) nn.textContent = "("+vis+")"; });
   const c = $("#admQn"); if (c) c.textContent = (ADM.q||"").trim() ? n+" account"+(n===1?"":"s")+" · "+m+" payment"+(m===1?"":"s") : ""; }
 document.addEventListener("input", ev => { if (ev.target && ev.target.id === "admQ") { ADM.q = ev.target.value; admFilter(); } });
+document.addEventListener("change", async ev => { const t = ev.target; if (!t || !t.dataset || !t.dataset.mgrole) return;
+  try { await restApi("rpc/manage_set", {method:"POST", body:JSON.stringify({p_id:t.dataset.mgrole, p_action:"role", p_role:t.value})}); toast(t.value === "write" ? "They can edit now" : "View only now"); mgLoad(); } catch(e) { toast(e.message); mgLoad(); } });
+async function admSeatLoad(uid){ const box = $("#admSeatBox"); if (!box) return;
+  try { const x = await restApi("rpc/admin_manage_info", {method:"POST", body:JSON.stringify({p_user:uid})}); if (!$("#admSeatBox")) return;
+    $("#admSeatBox").innerHTML = !x.can ? '<p class="muted small" style="margin:0">This plan has no Manage tab (Team plans and up do).</p>' :
+      '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="fld"><span>Extra accounts ('+(x.used||0)+' used)</span><input id="admSeatN" type="number" min="0" max="500" value="'+(x.limit||0)+'" style="width:110px"></label>'+
+      ((x.schools||0) > 0 || /district|school|club|league|tournament|super/.test(x.plan||"") ? '<label class="fld"><span>'+esc(x.sub_label||"Sub-accounts")+' ('+(x.used_schools||0)+' used)</span><input id="admSeatS" type="number" min="0" max="500" value="'+(x.schools||0)+'" style="width:110px"></label>' : '')+
+      '<button class="btn sm red" data-act="admSeatSet" data-u="'+esc(uid)+'">Save</button>'+(x.custom ? '<button class="btn sm" data-act="admSeatReset" data-u="'+esc(uid)+'">Use plan default</button>' : '')+'</div>'+(x.custom ? '<div class="muted small">Custom limit for this account.</div>' : ''); }
+  catch(e) { if ($("#admSeatBox")) $("#admSeatBox").textContent = e.message; } }
 function admDetail(i){ const r = (ADM.rows||[])[i]; if (!r) return; const inf = admInfo(r); const d = v => v ? new Date(v).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}) : "—";
   const pays = (PAY.rows||[]).map((p, j) => [p, j]).filter(([p]) => (r.user_id && p.app_user === r.user_id) || (inf.stripe_customer && p.customer === inf.stripe_customer) || (r.email && p.email && p.email.toLowerCase() === r.email.toLowerCase()));
   const line = (k, v, copy) => '<tr><td class="muted small" style="white-space:nowrap;padding-right:12px">'+k+'</td><td>'+(v || '<span class="muted">—</span>')+(copy ? ' <button class="btn sm" data-act="admCopy" data-v="'+esc(copy)+'">Copy</button>' : '')+'</td></tr>';
@@ -3979,9 +4021,76 @@ function admDetail(i){ const r = (ADM.rows||[])[i]; if (!r) return; const inf = 
     line("Subscription", esc(inf.plan_original||""))+
     line("User ID", '<span class="small" style="font-family:ui-monospace,monospace">'+esc(r.user_id||"")+'</span>', r.user_id)+
     '</table>'+
+    (r.user_id ? '<div class="sect" style="margin-top:12px"><h2>Manage limits</h2></div><div id="admSeatBox" data-u="'+esc(r.user_id)+'" class="muted small">Loading…</div>' : '')+
     '<div class="sect" style="margin-top:12px"><h2>Payments</h2></div>'+
     (!PAY.rows ? '<p class="muted small">Payments are still loading.</p>' : pays.length ? pays.map(([p, j]) => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line,#333);flex-wrap:wrap"><div class="grow">'+new Date(p.created*1000).toLocaleDateString()+' · '+esc(p.plan ? (PLAN_NAMES[p.plan]||p.plan) : "")+(p.term ? ' per '+esc(p.term) : '')+' · <b>'+money(p.amount, p.currency)+'</b> '+payStatus(p)+'</div>'+((p.amount - (p.refunded||0)) > 0 ? '<button class="btn red sm" data-act="payRefund" data-i="'+j+'">Refund</button>' : '')+'</div>').join("") : '<p class="muted small">No website payments.</p>')+
-    '<div class="sheetBtns"><button class="btn" data-act="close">Close</button><button class="btn" data-act="admPickClose" data-i="'+i+'">Change plan</button></div>'); }
+    '<div class="sheetBtns"><button class="btn" data-act="close">Close</button><button class="btn" data-act="admPickClose" data-i="'+i+'">Change plan</button></div>'); if (r.user_id) admSeatLoad(r.user_id); }
+/* ---------- Manage (Team plans and up): share your account with other people ---------- */
+var MG = {d:null, busy:false, err:"", lvl:"same", role:"write"};
+var MEM = {list:null};
+var ORG_LEVEL = ["team","organization","school","club","league","tournament","district"];
+function canManageAccts(){ if (!LIVE_NET || !AUTH || SHARE || FOLLOW) return false; if (ACCT.admin) return true; const p = ACCT.plan; return !!(p && ORG_LEVEL.includes(p.plan) && (!p.expires || p.expires > Date.now())); }
+async function mgLoad(){ MG.busy = true; try { MG.d = await restApi("rpc/manage_list", {method:"POST", body:"{}"}); MG.err = ""; } catch(e) { MG.err = e.message; } MG.busy = false; render(); }
+async function memLoad(){ try { MEM.list = await restApi("rpc/my_memberships", {method:"POST", body:"{}"}) || []; ACCT.seat = await restApi("rpc/my_seat_plan", {method:"POST", body:"{}"}) || null; } catch(e) {} render(); }
+function joinBase(){ return (!window.__NATIVE && /github\.io$/.test(location.hostname)) ? location.origin + location.pathname : WEB_URL + "/live/"; }
+function joinLink(tok){ return joinBase() + "?join=" + encodeURIComponent(tok); }
+const MG_ST = {active:"Connected", invited:"Invite sent", pending:"Asking to join", disconnected:"Disconnected", archived:"Archived"};
+function mgPlanName(p){ return p === "super" ? "Super" : (PLAN_NAMES[p] || p || ""); }
+function mgInviteText(m){ const d = MG.d || {}, who = acctName() || (AUTH && AUTH.email) || "Your coach", link = joinLink(m.token);
+  const what = m.level === "school" ? "as one of their "+(d.sub_label||"sub-accounts") : "to their "+mgPlanName(d.plan)+" account";
+  return {subject: who+" invited you to Basketball Stats by AL Sports Media",
+    body: "Hi,\n\n"+who+" added you "+what+" on Basketball Stats by AL Sports Media ("+(m.role === "write" ? "you can track games and edit teams" : "view only: box scores and player stats")+").\n\nTo join:\n1. Open this link: "+link+"\n2. Sign in, or create a free account, with this email address ("+m.email+").\n\nOr open the app, go to Settings, then Account, tap Join an account, and enter this code: "+m.token+"\n\nThanks,\n"+who}; }
+function mgMail(m){ const t = mgInviteText(m); const u = "mailto:"+encodeURIComponent(m.email)+"?subject="+encodeURIComponent(t.subject)+"&body="+encodeURIComponent(t.body);
+  const a = document.createElement("a"); a.href = u; a.target = window.__NATIVE ? "_system" : "_self"; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }
+function mgRow(m){ const d = MG.d || {}, sub = (d.schools||0) > 0;
+  const who = (m.name ? '<b>'+esc(m.name)+'</b><br>' : '')+esc(m.email||"")+(m.code ? ' <span class="muted small" style="font-family:ui-monospace,monospace">'+esc(m.code)+'</span>' : '');
+  const typ = sub ? '<span class="pill">'+esc(m.level === "school" ? (d.sub_label||"Sub-account").replace(/s$/,"") : mgPlanName(d.plan))+'</span> ' : '';
+  const acc = (m.status === "active" || m.status === "invited" || m.status === "pending") ? '<select data-mgrole="'+esc(m.id)+'" aria-label="Access" style="min-width:120px"><option value="write"'+(m.role==="write"?" selected":"")+'>Can edit</option><option value="read"'+(m.role==="read"?" selected":"")+'>View only</option></select>' : '<span class="muted small">'+(m.role === "write" ? "Can edit" : "View only")+'</span>';
+  const B = (act, lab, red) => '<button class="btn sm'+(red?' red':'')+'" data-act="mgDo" data-v="'+act+'" data-id="'+esc(m.id)+'">'+lab+'</button>';
+  let btns = "";
+  if (m.status === "pending") btns = B("allow","Allow",1)+B("decline","Decline");
+  else if (m.status === "invited") btns = '<button class="btn sm" data-act="mgMail" data-id="'+esc(m.id)+'">✉️ Email again</button><button class="btn sm" data-act="mgCopy" data-id="'+esc(m.id)+'">Copy link</button>'+B("cancel","Cancel");
+  else if (m.status === "active") btns = B("disconnect","Disconnect")+B("archive","Archive");
+  else btns = B("reconnect","Reconnect",1)+B("remove","Remove");
+  if (sub && m.status !== "archived") btns = '<button class="btn sm" data-act="mgLevel" data-id="'+esc(m.id)+'" data-v="'+(m.level === "school" ? "same" : "school")+'">Make '+esc(m.level === "school" ? mgPlanName(d.plan)+" level" : (d.sub_label||"sub-account").replace(/s$/,"").toLowerCase())+'</button>' + btns;
+  return '<div class="item" style="gap:10px;flex-wrap:wrap;align-items:center"><div class="grow" style="min-width:180px">'+typ+who+'<div class="muted small">'+esc(MG_ST[m.status]||m.status)+(m.updated_at ? ' · '+new Date(m.updated_at).toLocaleDateString() : '')+'</div></div>'+acc+'<div class="row" style="gap:6px;flex-wrap:wrap">'+btns+'</div></div>'; }
+function memSection(){ const L = MEM.list || [];
+  return '<div class="sect"><h2>Accounts you belong to</h2><button class="btn sm" data-act="joinOpen">＋ Join an account</button></div>'+
+    (L.length ? '<div class="card list">'+L.map((m, i) => '<div class="item" style="gap:10px;flex-wrap:wrap"><div class="grow"><b>'+esc(m.name||m.email)+'</b>'+(m.name ? '<div class="muted small">'+esc(m.email)+'</div>' : '')+'<div class="muted small">'+esc(m.level === "school" ? (m.sub_label||"Sub-account").replace(/s$/,"") : mgPlanName(m.plan))+' · '+(m.role === "write" ? "Can edit" : "View only")+' · '+esc(m.status === "active" ? "Connected" : m.status === "pending" ? "Waiting for them to allow you" : "Disconnected by the owner")+'</div></div>'+
+      (m.status === "active" ? '<button class="btn red sm" data-act="shareOpen" data-i="'+i+'">Open</button>' : '')+'<button class="btn sm" data-act="memLeave" data-id="'+esc(m.id)+'">Leave</button></div>').join("")+'</div>'
+      : '<div class="card muted small">You don\'t belong to anyone else\'s account yet. When someone with a Team plan or higher invites you, open their link or tap Join an account and enter the code.</div>'); }
+function joinModal(code){ modal('<h3>Join an account</h3><p class="muted small" style="margin-top:-4px">Enter the invite code from your email (INV-…), or ask the account owner for their user code (AL-…) to send a request they can allow.</p>'+
+  '<label class="fld"><span>Code</span><input id="joinCode" autocomplete="off" autocapitalize="characters" placeholder="INV-XXXXXX or AL-XXXXXX" value="'+esc(code||"")+'"></label>'+
+  '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="joinGo">Join</button></div>'); }
+async function joinRun(code){ code = String(code||"").trim().toUpperCase(); if (!/^(INV|AL)-?[A-Z0-9]{6}$/.test(code)) { toast("Enter a code like INV-ABC234 or AL-ABC234"); return false; }
+  if (!/-/.test(code)) code = code.slice(0, code.indexOf("INV") === 0 ? 3 : 2) + "-" + code.slice(code.indexOf("INV") === 0 ? 3 : 2);
+  try { const r = code.indexOf("INV-") === 0 ? await restApi("rpc/manage_accept", {method:"POST", body:JSON.stringify({p_token:code})}) : await restApi("rpc/manage_request", {method:"POST", body:JSON.stringify({p_code:code})});
+    closeModal(); toast(r.status === "active" ? "You're connected to "+r.owner+"'s account" : "Request sent. "+r.owner+" needs to allow you."); await memLoad(); if (MG.d) mgLoad(); return true; }
+  catch(e) { toast(e.message); return false; } }
+function vManage(){
+  if (!AUTH) return '<div class="card"><h2 style="font-size:20px">Manage</h2><p class="muted">Sign in with a Team plan or higher to add people to your account.</p></div>';
+  if (!canManageAccts()) return '<div class="card"><h2 style="font-size:20px">Manage</h2><p class="muted">Team plans and higher can add people to their account. <button class="btn sm red" data-act="goPlans">See plans</button></p></div>'+memSection();
+  if (!MG.d && !MG.busy && !MG.err) setTimeout(mgLoad, 0);
+  if (MEM.list === null) { MEM.list = []; setTimeout(memLoad, 0); }
+  const d = MG.d || {}, L = d.members || [], sub = (d.schools||0) > 0;
+  let h = '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:10px;flex-wrap:wrap"><div class="grow"><h2 style="font-size:20px">👥 Manage</h2><div class="muted small">Add people to your '+esc(mgPlanName(d.plan) || "")+' account. Each person keeps their own account too. <b>Can edit</b> lets them track games and change teams; <b>View only</b> shows box scores and player stats.</div></div><button class="btn sm" data-act="mgReload">🔄 Refresh</button></div>';
+  if (MG.d) h += '<div class="row" style="gap:22px;flex-wrap:wrap;margin-top:10px"><div><div class="muted small">'+esc(mgPlanName(d.plan))+' accounts</div><b style="font-size:22px">'+(d.used||0)+' / '+(d.limit||0)+'</b></div>'+(sub ? '<div><div class="muted small">'+esc(d.sub_label)+'</div><b style="font-size:22px">'+(d.used_schools||0)+' / '+(d.schools||0)+'</b></div>' : '')+'</div>';
+  h += '</div>';
+  if (MG.err) h += '<div class="banner warn">'+esc(MG.err)+'</div>';
+  if (MG.busy && !MG.d) h += '<div class="card muted">Loading…</div>';
+  if (!MG.d) return h + memSection();
+  // invite
+  h += '<div class="sect"><h2>Invite someone</h2></div><div class="card"><div class="grid g2" style="gap:10px">'+
+    '<label class="fld"><span>Their email</span><input id="mgEmail" type="email" autocomplete="off" placeholder="coach@example.com"></label>'+
+    '<label class="fld"><span>Access</span><select id="mgRole"><option value="write"'+(MG.role==="write"?" selected":"")+'>Can edit (track games, change teams)</option><option value="read"'+(MG.role==="read"?" selected":"")+'>View only (box scores, player stats)</option></select></label>'+
+    (sub ? '<label class="fld"><span>Account type</span><select id="mgLvl"><option value="same"'+(MG.lvl==="same"?" selected":"")+'>'+esc(mgPlanName(d.plan))+' level ('+(d.used||0)+' of '+(d.limit||0)+' used)</option><option value="school"'+(MG.lvl==="school"?" selected":"")+'>'+esc(d.sub_label)+' ('+(d.used_schools||0)+' of '+(d.schools||0)+' used)</option></select></label>' : '')+
+    '</div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="mgInvite" data-v="copy">Create & copy link</button><button class="btn red" data-act="mgInvite" data-v="mail">✉️ Send from my email</button></div>'+
+    '<p class="muted small" style="margin:8px 0 0">“Send from my email” opens your own email app with the invite written for you. Someone signing in with a different email than the one you invited has to be allowed by you first.</p></div>';
+  if (sub) h += '<div class="card" style="margin-top:10px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="fld grow"><span>What do you call your sub-accounts?</span><input id="mgLabel" maxlength="30" value="'+esc(d.sub_label||"")+'" placeholder="Schools, Teams, Clubs…"></label><button class="btn sm" data-act="mgLabelSave">Save name</button></div></div>';
+  const grp = (st, title) => { const X = L.filter(m => st.includes(m.status)); return X.length ? '<div class="sect"><h2>'+title+' ('+X.length+')</h2></div><div class="card list">'+X.map(mgRow).join("")+'</div>' : ''; };
+  h += grp(["pending"], "Asking to join") + grp(["active"], "Connected") + grp(["invited"], "Invites sent") + grp(["disconnected"], "Disconnected") + grp(["archived"], "Archived");
+  if (!L.length) h += '<div class="card muted small" style="margin-top:10px">No one added yet. Invite someone above, or share your user code ('+esc(ACCT.code||"in Your account")+') so they can ask to join.</div>';
+  return h + memSection(); }
 function vAdmin(){
   if (!AUTH || !ACCT.admin) return '<div class="card"><h2 style="font-size:20px">Super account</h2><p class="muted">Sign in with a super account to manage accounts and plans.</p></div>';
   if (!ADM.rows && !ADM.busy && !ADM.err) setTimeout(admLoad, 0);
@@ -3996,6 +4105,9 @@ function vAdmin(){
   const ck = [["stripe_general_month","General · monthly"],["stripe_general_year","General · yearly"],["stripe_general_2year","General · 2 years"],["stripe_pro_month","Pro · monthly"],["stripe_pro_year","Pro · yearly"],["stripe_pro_2year","Pro · 2 years"],["stripe_portal","Customer portal (Manage billing)"]];
   cfgLoad(false); h += '<div class="sect"><h2>Website checkout (Stripe)</h2></div><div class="card"><p class="muted small" style="margin-top:0">Paste each Stripe Payment Link (https://buy.stripe.com/…) and the customer portal link (https://billing.stripe.com/…). Leave one empty to hide that button.</p><div class="grid g2" style="gap:10px">'+
     ck.map(([k2, lab]) => '<label class="fld"><span>'+lab+'</span><input data-cfg="'+k2+'" value="'+esc(CFG.v[k2]||"")+'" placeholder="https://…"></label>').join("")+'</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn red" data-act="admCfgSave">Save links</button></div></div>';
+  { const lim = [["seats_team","Team"],["seats_org","Organization / School / Club / League / Tournament"],["seats_district","District"],["seats_super","Super account"],["seats_org_subs","Organization sub-accounts"],["seats_district_schools","District sub-accounts (schools)"]];
+    h += '<div class="sect"><h2>👥 Manage limits</h2></div><div class="card"><p class="muted small" style="margin-top:0">How many extra accounts each plan can add on its Manage tab. To change one account only, open it under Accounts → Details.</p><div class="grid g2" style="gap:10px">'+
+      lim.map(([k, lab]) => '<label class="fld"><span>'+lab+'</span><input type="number" min="0" max="500" data-seatcfg="'+k+'" value="'+esc(CFG.v[k]||"")+'"></label>').join("")+'</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn red" data-act="admSeatsSave">Save limits</button></div></div>'; }
   h += '<div class="sect"><h2>Sign-in options</h2></div><div class="card"><p class="muted small" style="margin-top:0">Turn a button on only after it is set up in Supabase (Authentication → Sign In / Providers). Email with a password or a code is always on.</p>'+
     [["auth_google","Continue with Google"],["auth_apple","Continue with Apple"],["sms_enabled","Text-message codes (needs an SMS provider)"]].map(([k2, lab]) => '<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-authcfg="'+k2+'"'+(CFG.v[k2] === "1" ? ' checked' : '')+'> <span>'+lab+'</span></label>').join("")+
     '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn red" data-act="admAuthSave">Save sign-in options</button></div></div>';
@@ -4693,7 +4805,7 @@ function hustleSave(next){ S.settings.hustle = next; persist("settings", "hustle
 function vSettings(){
   const sw = (k, l, d) => '<div class="toggle"><div><div style="font-weight:600">'+l+'</div><div class="muted small">'+d+'</div></div><button class="switch '+(P[k]?"on":"")+'" data-act="pref" data-k="'+k+'" aria-label="'+esc(l)+'"></button></div>';
   return statusBanner()+'<div class="card" style="text-align:center"><div class="badge" style="width:120px;margin:0 auto 10px;border-radius:16px;padding:8px"><img src="'+LOGO+'" alt="" style="width:100%"></div><h2 style="font-size:22px">BASKETBALL STATS</h2><div class="muted small">by AL Sports Media · '+(mode==="cloud"||AUTH?"Synced to your account":"Saved on this device")+'</div></div>'+
-  (LIVE_NET ? '<div class="sect"><h2>Account</h2></div>'+accountCard() : '')+
+  (LIVE_NET ? '<div class="sect"><h2>Account</h2></div>'+accountCard()+(AUTH && !SHARE ? memSection() : '') : '')+
   '<div class="sect"><h2>Access level (demo)</h2></div><div class="card"><p class="muted small" style="margin-top:0">Preview what each role can do. In the store app this comes from each person\'s sign-in.</p><div class="chks">'+ROLES.map(([k,l])=>'<button class="chk '+(myRole()===k?"on":"")+'" data-act="setRole" data-r="'+k+'">'+l+'</button>').join("")+'</div><p class="small" style="margin:10px 0 0">'+esc(ROLES.find(r=>r[0]===myRole())[2])+'</p></div>'+
   '<div class="sect"><h2>Plans</h2></div><button class="card item" data-act="go" data-v="plans" style="width:100%"><div class="av" style="background:var(--red);border-color:transparent">$</div><div class="grow"><div style="font-weight:700">Plans &amp; pricing</div><div class="muted small">Free (3 games), General (30 games), Pro (300 games, 10 teams) and organization plans</div></div>'+I.chev+'</button>'+
   '<div class="sect"><h2>Appearance</h2></div><div class="card"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:600">Background</div><div class="muted small">Black or white, on this device</div></div><div class="seg themeSeg"><button class="'+(P.theme!=="light"?"on":"")+'" data-act="setTheme" data-v="dark">⚫ Black</button><button class="'+(P.theme==="light"?"on":"")+'" data-act="setTheme" data-v="light">⚪ White</button></div></div></div>'+
@@ -4924,9 +5036,9 @@ function render(fromSnap){
   if (c.v!=="live") { lineupOpen = false; livePage = "track"; benchMore = false; oppMore = false; stopTick(); if (dict && voiceState !== "idle") dict.stop().catch(()=>{}); }
   renderChrome();
   if (viewOnly && !(c.v==='box'||c.v==='player'||c.v==='vplayers')) { stack[stack.length-1] = viewGuard(c); return render(fromSnap); }
-  const V = {action:vAction, inbox:vInbox, orgs:vTeams, org:vOrg, plans:vPlans, admin:vAdmin, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, thread:vThread, vision:vVision, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
+  const V = {action:vAction, inbox:vInbox, orgs:vTeams, org:vOrg, plans:vPlans, admin:vAdmin, manage:vManage, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, thread:vThread, vision:vVision, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
   syncHash(c);
-  $("#view").innerHTML = (FOLLOW ? '<div class="viewBanner followBanner"><span>📡 Following <b>'+esc(FOLLOW.name)+'</b> · '+esc(FOLLOW.code)+' · live</span><button class="btn sm" data-act="exitFollow">Exit</button></div>' : viewOnly ? '<div class="viewBanner">👁 View only · box scores and player stats</div>' : '') + V(c);
+  $("#view").innerHTML = (SHARE ? '<div class="viewBanner followBanner"><span>👥 <b>'+esc(SHARE.name)+'</b>\'s account · '+(SHARE.role === "write" ? "you can edit" : "view only")+'</span><button class="btn sm" data-act="shareExit">Back to my account</button></div>' : FOLLOW ? '<div class="viewBanner followBanner"><span>📡 Following <b>'+esc(FOLLOW.name)+'</b> · '+esc(FOLLOW.code)+' · live</span><button class="btn sm" data-act="exitFollow">Exit</button></div>' : viewOnly ? '<div class="viewBanner">👁 View only · box scores and player stats</div>' : '') + V(c);
   const sep = $("#shotEditPick"); if (sep) { sep.addEventListener("click", shotEditClick); if (sep.scrollIntoView) sep.scrollIntoView({block:"nearest"}); }
   if (c.v==="live") { startTick(); const sp = $("#shotPick"); if (sp) { sp.addEventListener("click", shotClick); const pr = $("#shotPrompt"); if (pr && pr.scrollIntoView) pr.scrollIntoView({block:"center", behavior:"smooth"}); } }
 }
@@ -5317,6 +5429,31 @@ document.addEventListener("click", async ev => {
       try { const r = await restApi("rpc/admin_transfer", {method:"POST", body:JSON.stringify({p_from:f, p_to:t, p_team:team, p_copy:copy})}); toast((copy ? "Copied " : "Moved ")+(r && r.moved || 0)+" items to "+t); ADM.rows = null; admLoad(); if (AUTH) syncPull(false); }
       catch(e) { toast("Transfer failed: "+e.message); } finally { el.disabled = false; } break; }
     case "buyPlan": buyPlan(d.k, d.v); break;
+    case "shareOpen": shareOpen(+d.i); break;
+    case "shareExit": shareExit(); break;
+    case "joinOpen": if (!AUTH) { signInModal(null, null, false); break; } joinModal(""); break;
+    case "joinGo": { el.disabled = true; const ok = await joinRun(($("#joinCode")||{}).value); if (!ok) el.disabled = false; break; }
+    case "memLeave": { const m = (MEM.list||[]).find(x => x.id === d.id); if (!m || !confirm("Leave "+(m.name||m.email)+"'s account? You'll need a new invite to come back.")) break;
+      try { if (SHARE && SHARE.owner === m.owner) shareExit(true); await restApi("rpc/manage_leave", {method:"POST", body:JSON.stringify({p_id:d.id})}); toast("You left "+(m.name||m.email)+"'s account"); memLoad(); } catch(e) { toast(e.message); } break; }
+    case "mgReload": MG.d = null; MG.err = ""; mgLoad(); memLoad(); break;
+    case "mgInvite": { const em = (($("#mgEmail")||{}).value||"").trim(), role = ($("#mgRole")||{}).value || "write", lvl = ($("#mgLvl")||{}).value || "same"; MG.role = role; MG.lvl = lvl;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast("Enter their email"); break; } el.disabled = true;
+      try { const r = await restApi("rpc/manage_invite", {method:"POST", body:JSON.stringify({p_email:em, p_role:role, p_level:lvl})});
+        const m = {email:r.email, token:r.token, role:r.role, level:r.level};
+        if (d.v === "mail") mgMail(m); else { try { await navigator.clipboard.writeText(mgInviteText(m).body); toast("Invite copied. Paste it into any message."); } catch(e) { toast("Invite link: "+joinLink(r.token)); } }
+        await mgLoad(); } catch(e) { toast(e.message); } el.disabled = false; break; }
+    case "mgMail": case "mgCopy": { const m = ((MG.d||{}).members||[]).find(x => x.id === d.id); if (!m || !m.token) break;
+      if (a === "mgMail") mgMail(m); else { try { await navigator.clipboard.writeText(mgInviteText(m).body); toast("Invite copied"); } catch(e) { toast(joinLink(m.token)); } } break; }
+    case "mgDo": { const m = ((MG.d||{}).members||[]).find(x => x.id === d.id); if (!m) break;
+      const ask = {disconnect:"Disconnect "+(m.name||m.email)+"? They lose access until you reconnect them.", archive:"Archive "+(m.name||m.email)+"? They lose access and no longer count toward your limit.", remove:"Remove "+(m.name||m.email)+" from your list for good?", cancel:"Cancel the invite to "+m.email+"? The link stops working.", decline:"Decline "+(m.name||m.email)+"'s request?"}[d.v];
+      if (ask && !confirm(ask)) break; el.disabled = true;
+      try { await restApi("rpc/manage_set", {method:"POST", body:JSON.stringify({p_id:d.id, p_action:d.v, p_role:null})}); toast({allow:"Allowed", disconnect:"Disconnected", archive:"Archived", reconnect:"Reconnected", remove:"Removed", cancel:"Invite cancelled", decline:"Declined"}[d.v]||"Saved"); await mgLoad(); }
+      catch(e) { el.disabled = false; toast(e.message); } break; }
+    case "mgLevel": { try { await restApi("rpc/manage_set", {method:"POST", body:JSON.stringify({p_id:d.id, p_action:"level", p_role:d.v})}); toast("Saved"); await mgLoad(); } catch(e) { toast(e.message); } break; }
+    case "mgLabelSave": { try { await restApi("rpc/manage_set_label", {method:"POST", body:JSON.stringify({p_label:(($("#mgLabel")||{}).value||"").trim()})}); toast("Saved"); await mgLoad(); } catch(e) { toast(e.message); } break; }
+    case "admSeatsSave": { el.disabled = true; try { for (const i of document.querySelectorAll("[data-seatcfg]")) { const v = String(i.value||"").trim(); if (v !== "" && !(+v >= 0 && +v <= 500)) throw new Error("Limits must be 0 to 500"); if (v !== "") await restApi("rpc/admin_set_config", {method:"POST", body:JSON.stringify({p_key:i.dataset.seatcfg, p_value:String(Math.round(+v))})}); } await cfgLoad(true); toast("Limits saved"); render(); } catch(e) { toast(e.message); } el.disabled = false; break; }
+    case "admSeatSet": { const n = ($("#admSeatN")||{}).value, sc = $("#admSeatS"); try { await restApi("rpc/admin_set_seats", {method:"POST", body:JSON.stringify({p_user:d.u, p_seats:Math.round(+n||0), p_schools: sc ? Math.round(+sc.value||0) : null})}); toast("Limit saved"); admSeatLoad(d.u); } catch(e) { toast(e.message); } break; }
+    case "admSeatReset": { try { await restApi("rpc/admin_set_seats", {method:"POST", body:JSON.stringify({p_user:d.u, p_seats:null, p_schools:null})}); toast("Back to the plan default"); admSeatLoad(d.u); } catch(e) { toast(e.message); } break; }
     case "admGrp": ADM.grp = d.v; render(); break;
     case "admDetail": if (!PAY.rows && !PAY.busy) payLoad(); admDetail(+d.i); break;
     case "admPickClose": { closeModal(); const b = document.querySelector('[data-act="admPick"][data-i="'+d.i+'"]'); if (b) b.click(); break; }
@@ -5398,7 +5535,7 @@ document.addEventListener("click", async ev => {
     case "nameSave": { const v = (($("#nmIn")||{}).value||"").trim(); if (!v) { toast("Enter your name"); break; } el.disabled = true;
       try { const n = await nameSave(v); closeModal(); toast("Saved — you'll show as "+n); if (typeof connLoad === "function") connLoad(); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "syncNow": await syncPush(); await syncPull(false); await acctRefresh(); render(); toast(SYNC.err ? "Sync problem: "+SYNC.err : "Synced"); break;
-    case "signOut": { closeModal(); if (!confirm("Sign out? Your stats stay on this device; they stop syncing until you sign in again.")) break; await syncPush(); const tok = AUTH && AUTH.at; AUTH = null; authSave(); ACCT = {}; try { localStorage.removeItem("alsm-acct"); } catch(e) {} try { tok && await authApi("logout", {}, tok); } catch(e) {} render(); toast("Signed out"); break; }
+    case "signOut": { closeModal(); if (!confirm("Sign out? Your stats stay on this device; they stop syncing until you sign in again.")) break; if (SHARE) shareExit(true); MEM.list = null; MG.d = null; await syncPush(); const tok = AUTH && AUTH.at; AUTH = null; authSave(); ACCT = {}; try { localStorage.removeItem("alsm-acct"); } catch(e) {} try { tok && await authApi("logout", {}, tok); } catch(e) {} render(); toast("Signed out"); break; }
     case "delAccount": { if (!confirm("Delete your account? Your cloud copy is deleted for good. Stats on this device stay here. Cancel a paid plan first with Manage billing.")) break;
       try { await restApi("rpc/delete_my_account", {method:"POST", body:"{}"}); AUTH = null; authSave(); render(); toast("Account deleted"); } catch(e) { toast("Couldn't delete the account: "+e.message); } break; }
     case "buy": { const pl = storePlugin(); if (!pl) { toast("Subscriptions are bought in the AL Sports Media app on iPhone or iPad"); break; } if (STORE.busy) break; STORE.busy = true; el.disabled = true;
@@ -5752,6 +5889,8 @@ if (!openFromHash()) render();
 initStore();
 if (LIVE_NET && /access_token=|error=/.test(location.hash)) { cfgLoad(true); setTimeout(() => oauthReturn(), 300); }
 { const bm = /[?&]buy=((general|pro)_(month|year|2year))\b/.exec(location.search); if (bm && LIVE_NET && !window.__NATIVE) { try { history.replaceState(null, "", location.pathname); } catch(e) {} setTimeout(() => { const [pk, pp] = bm[1].split("_"); go("plans"); buyPlan(pk, pp); }, 900); } }
+{ const jm = /[?&]join=((?:INV|AL)-?[A-Za-z0-9]{6})\b/i.exec(location.search); if (jm && LIVE_NET) { try { history.replaceState(null, "", location.pathname); } catch(e) {}
+  setTimeout(() => { if (AUTH) joinModal(jm[1].toUpperCase()); else { try { sessionStorage.setItem("alsm-join", jm[1].toUpperCase()); } catch(e) {} toast("Sign in or create a free account to join"); signInModal(null, null, false); } }, 900); } }
 if (/[?&]paid=1/.test(location.search)) { setTimeout(() => { toast("Thank you! Your plan is turning on…"); let n = 0; const t = setInterval(async () => { n++; try { await acctRefresh(); render(); } catch(e) {} if (n > 8 || (ACCT.plan && ACCT.plan.src === "stripe")) clearInterval(t); }, 4000); try { history.replaceState(null, "", location.pathname); } catch(e) {} }, 800); }
 { const vb = (location.search.match(/[?&]vb=(VB-[A-Za-z0-9]+)/i) || [])[1]; if (vb) setTimeout(() => { VB.tab = "video"; go("vision", {code: vb.toUpperCase()}); }, 400); }
 { const q = (location.search.match(/[?&]code=([A-Za-z0-9-]+)/) || location.hash.match(/^#follow-([A-Za-z0-9-]+)/) || [])[1]; if (q) setTimeout(() => followCode(q), 300); }
