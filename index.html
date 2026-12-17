@@ -316,6 +316,11 @@ body .sideBy .sbR .card.plays .playCtl{top:0}
 .oaA{background:#000;color:#fff;border:1px solid #333}
 .orLine{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .orLine:before,.orLine:after{content:"";flex:1;height:1px;background:var(--line)}
+#admQ{-webkit-appearance:none;appearance:none;width:100%;background:var(--bg)!important;color:var(--text)!important;-webkit-text-fill-color:var(--text);caret-color:var(--red);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
+#admQ:focus{border-color:var(--red)}
+#admQ::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted);opacity:1}
+#admQ::-webkit-search-cancel-button{filter:var(--qx,none)}
+body:not(.light){--qx:invert(1)}
 .coBox{min-height:420px;border-radius:12px;overflow:hidden;background:#fff;margin:6px 0 8px}
 .siMore{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px;padding:10px;border:1px solid var(--line);border-radius:12px}
 .siMore .btn{justify-content:center}
@@ -3983,7 +3988,7 @@ function vAdmin(){
   const d = v => v ? new Date(v).toLocaleDateString() : "—";
   const planSel = (id, cur) => '<select id="'+id+'">'+ADMIN_PLANS.map(p => '<option value="'+p+'"'+((cur||"free")===p?' selected':'')+'>'+PLAN_NAMES[p]+'</option>').join("")+'</select>';
   let h = '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:10px;flex-wrap:wrap"><div class="grow"><h2 style="font-size:20px">⭐ Super account</h2><div class="muted small">Give any account a plan (General, Pro, Team or an organization plan), or move a team and its games to another account.</div></div><button class="btn sm" data-act="admReload">🔄 Refresh</button></div></div>';
-  h += '<div class="card" style="margin-bottom:12px;position:sticky;top:64px;z-index:5"><div class="row" style="gap:10px"><input id="admQ" type="search" class="grow" placeholder="🔍 Search name, email, user code (AL-…), phone, Stripe ID" value="'+esc(ADM.q||"")+'" autocomplete="off" style="font-size:16px"><span id="admQn" class="muted small" style="white-space:nowrap"></span></div></div>';
+  h += '<div class="card" style="margin-bottom:12px;position:sticky;top:64px;z-index:5"><div class="row" style="gap:10px"><input id="admQ" type="search" class="grow" placeholder="🔍 Search name, email, user code (AL-…), phone, Stripe ID" value="'+esc(ADM.q||"")+'" autocomplete="off" spellcheck="false"><span id="admQn" class="muted small" style="white-space:nowrap"></span></div></div>';
   setTimeout(admFilter, 0);
   h += vPayments();
   h += '<div class="sect"><h2>Give a plan</h2></div><div class="card"><div class="grid g2" style="gap:10px"><label class="fld"><span>Email</span><input id="admEmail" type="email" placeholder="coach@example.com"></label><label class="fld"><span>Plan</span>'+planSel("admPlan","pro")+'</label><label class="fld"><span>Ends (leave empty for no end date)</span><input id="admExp" type="date"></label></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn red" data-act="admSetPlan">Save plan</button></div><p class="muted small" style="margin:6px 0 0">If the email has no account yet, the plan is waiting for them and starts when they first sign in.</p></div>';
