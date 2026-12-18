@@ -898,6 +898,79 @@ body.light .moreBtn{background:#e2e2e7}
 body.light .vcL{color:#8a6100}body.light .vcBar{background:#fff6dc}
 body.light .cLines{stroke:#5b4a36;stroke-opacity:.9}body.light .cLines circle[stroke]{stroke-opacity:1}
 /* LIGHT-THEME-END */
+
+/* 3.15 schedule & RSVP */
+.tabs button{position:relative}
+.tabL{position:relative;display:inline-block}
+.tabBadge{position:absolute;top:-30px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red2);color:#fff;font-size:10.5px;font-style:normal;font-weight:800;line-height:17px;text-align:center}
+.tabBadge.in{position:static;display:inline-block;vertical-align:1px}
+.evNext{padding:0;overflow:hidden;border-left:4px solid var(--red2)}
+.evNext.canc{border-left-color:var(--muted);opacity:.85}
+.evNextTop{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:14px 14px 8px}
+.evNextWhen{font-size:13px;color:var(--red2);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.evNextT{font-size:21px;font-weight:800;margin:4px 0 2px;line-height:1.2}
+.evLoc{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-weight:600}
+.evLoc.big{border:1px solid var(--line);padding:12px 14px}
+.evAddr{display:block;font-weight:500}
+#rsvpNote{min-width:0;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px}
+.evDir{margin-left:auto;flex:none;font-size:12px;font-weight:700;color:var(--red2);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.rsvpRow{display:flex;gap:8px;padding:10px 14px}
+.card .rsvpRow{padding:0}
+.evNext .rsvpRow{padding:10px 14px;border-top:1px solid var(--line)}
+.rsvp{flex:1;min-width:0;padding:9px 4px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--text);font-weight:700;font-size:14px}
+.rsvpRow.big .rsvp{padding:12px 4px;font-size:15px}
+.rsvp.going.on{background:var(--green);border-color:var(--green);color:#fff}
+.rsvp.maybe.on{background:var(--amber);border-color:var(--amber);color:#111}
+.rsvp.no.on{background:var(--muted);border-color:var(--muted);color:#fff}
+.evNextFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px 12px;font-size:13px}
+.evCnt b.ok{color:var(--green)} .evCnt b.mb{color:var(--amber)} .evCnt b.no{color:var(--muted)}
+.evCnt{font-size:13px;color:var(--muted)}
+.evCanc{color:var(--red2);font-weight:800}
+.evList{padding:2px 0}
+.evRow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;background:none;border:0;border-top:1px solid var(--line);color:inherit;text-align:left}
+.evList .evRow:first-child{border-top:0}
+.evRow.canc .evT{text-decoration:line-through;color:var(--muted)}
+.evDate{flex:none;width:50px;border-radius:10px;background:var(--panel2);text-align:center;padding:5px 0;line-height:1.05}
+.evDate span{display:block;font-size:10px;font-weight:800;color:var(--red2);letter-spacing:.06em}
+.evDate b{display:block;font-size:20px;font-weight:800}
+.evDate i{display:block;font-style:normal;font-size:10.5px;color:var(--muted)}
+.evDate.x{opacity:.55}
+.evT{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px}
+.evTeam{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--panel2);color:var(--muted)}
+.evMine{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px}
+.evMine.going{background:rgba(34,197,94,.15);color:var(--green)} .evMine.maybe{background:rgba(245,158,11,.15);color:var(--amber)} .evMine.no{background:var(--panel2);color:var(--muted)}
+.evEmpty{padding:16px}
+.evUpds{padding:2px 0}
+.evUpd{display:flex;gap:10px;width:100%;text-align:left;padding:10px 12px;background:none;border:0;border-top:1px solid var(--line);color:inherit;align-items:flex-start}
+.evUpds .evUpd:first-child{border-top:0}
+.evUpd.new{background:rgba(255,59,65,.07)}
+.evUpd:disabled{opacity:1;cursor:default}
+.evUIco{font-size:18px;line-height:1.3}
+.schTop{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.schSeg{flex:1}
+.schTeams{margin:0 0 8px}
+.schMon{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 2px 6px}
+.evHead{display:flex;gap:14px;align-items:flex-start}
+.evHead .evDate{width:60px}
+.evH{margin:2px 0 6px;font-size:22px;line-height:1.2}
+.evHead.canc .evH{text-decoration:line-through;color:var(--muted)}
+.evNotes{white-space:normal;line-height:1.45}
+.evWho{padding:6px 12px}
+.evWhoH{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px}
+.evWhoH.going{color:var(--green)} .evWhoH.maybe{color:var(--amber)} .evWhoH.no{color:var(--muted)}
+.evWhoP{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.av.sm{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;background:var(--panel2);font-weight:800;font-size:13px;flex:none}
+.evBtns{gap:8px;flex-wrap:wrap}
+.evBtns .btn{flex:1 1 120px}
+.evKind{margin-bottom:10px}
+.evGameF .seg{margin-bottom:10px}
+.stGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:6px 0 4px}
+.stBtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:700}
+.stBtn b{font-size:22px;line-height:1;display:grid;place-items:center;height:26px}
+.stBtn b svg{width:24px;height:24px}
+.stBtn.red{background:var(--red);border-color:var(--red);color:#fff}
+.moreList .item .av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;background:var(--red);color:#fff;font-weight:800}
 </style>
 <style>[data-act="copyViewLink"]{display:none!important}</style>
 </head>
@@ -921,6 +994,8 @@ const LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwQDAwQ
 
 /* ---------- icons ---------- */
 const I = {
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="15" r="1" fill="currentColor"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
@@ -1246,6 +1321,7 @@ async function followCode(raw){
     modal('<h3>'+esc(snap.name)+'</h3><p class="muted small" style="margin-top:0">Pick a team to follow.</p><div class="list">'+(list.length ? list.map(x => '<button class="item" data-act="followGo" data-v="'+esc(x.code)+'"><div class="grow" style="font-weight:700">'+esc(x.name)+'</div>'+I.chev+'</button>').join("") : '<div class="muted small">No teams have been added yet.</div>')+'</div><div class="sheetBtns"><button class="btn" data-act="close">Close</button></div>'); return; }
   P.follows = [{code, name:snap.name, kind:snap.kind}].concat((P.follows||[]).filter(f => f.code !== code)).slice(0,20); savePrefs();
   closeModal(); enterFollow(snap);
+  if (NET_ON()) schPost("sched_follow", {p_code:code}).catch(() => {});
 }
 function followS(snap){
   const d = snap.data || {}, team = d.team || {name:snap.name, players:[]}, tid = team.id || "fteam";
@@ -1322,7 +1398,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.14";
+const APP_VERSION = "3.15";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1752,6 +1828,8 @@ function taskRow(r){ const info = playerInfo(r.g.owner_uid, r.g.tid, r.g.pid), p
   return '<div class="pTask'+(p>=100?' done':'')+'">'+taskChk(r)+'<div class="grow"><div>'+esc(r.x.text)+'</div><div class="muted small">'+esc(info.name)+' · '+esc(r.g.title)+'</div>'+taskDial(r)+'</div>'+taskExtra(r)+'</div>'; }
 /* ----- dashboard widgets: the user picks which show, and in what order ----- */
 const DASH_W = {
+  schedule:["📅 Next up & schedule","Your next game, practice or event with RSVP, and what’s coming up"],
+  updates:["🔔 Schedule updates","New, changed and canceled events"],
   messages:["💬 Messages","Urgent messages first, then your 3 most recent"],
   recent:["🏀 Most recent game","Score, top performers and shooting from the latest finished game"],
   season:["📈 Current season","Record, scoring, shooting and per-game averages for this season"],
@@ -1760,8 +1838,8 @@ const DASH_W = {
   today:["📅 Today's plan","Practice tasks planned for today"],
   deadlines:["⏳ Goal deadlines","Goals coming due soon"]
 };
-const DASH_ORDER = ["messages","recent","season","leaders","players","today","deadlines"], DASH_DEF = {messages:true, recent:true, season:true, leaders:false, players:true, today:true, deadlines:true};
-function dashCfg(){ const d = S.settings.dash || {}; const order = (d.order||[]).filter(k => DASH_W[k]); DASH_ORDER.forEach(k => { if (!order.includes(k)) order.push(k); });
+const DASH_ORDER = ["schedule","updates","messages","recent","season","leaders","players","today","deadlines"], DASH_DEF = {schedule:true, updates:true, messages:true, recent:true, season:true, leaders:false, players:true, today:true, deadlines:true};
+function dashCfg(){ const d = S.settings.dash || {}; const order = (d.order||[]).filter(k => DASH_W[k]); ["updates","schedule"].forEach(k => { if (!order.includes(k)) order.unshift(k); }); DASH_ORDER.forEach(k => { if (!order.includes(k)) order.push(k); });
   return {show:{...DASH_DEF, ...(d.show||{})}, order, team:d.team||"", lm:d.lm||"avg", ls:d.ls||"pts", lseason:d.lseason||"", dseason:d.dseason||"", dgame:d.dgame||"", dAt:d.dAt||0}; }
 function dashSaveCfg(c){ S.settings.dash = {show:c.show, order:c.order, team:c.team, lm:c.lm, ls:c.ls||"pts", lseason:c.lseason||"", dseason:c.dseason||"", dgame:c.dgame||"", dAt:c.dAt||0}; persist("settings", "dash"); }
 document.addEventListener("change", e => { const id = e.target && e.target.id; if (!["lsStat","lsSeason","dsSeason","dsGame"].includes(id)) return; const c = dashCfg(), v = e.target.value;
@@ -1842,7 +1920,9 @@ function dashboardHtml(){
     '<div class="dActs"><button class="btn sm vbBtnSm" data-act="goVision">🌟 Vision</button><button class="btn sm" data-act="dashAdd">＋ Player</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 Goal</button>' : '')+'<button class="iconbtn dGear" data-act="dashCust" aria-label="Customize dashboard" title="Customize dashboard">⚙︎</button></div></div>';
   if (pend.length) h += '<div class="card dPend"><div style="font-weight:800;margin-bottom:6px">Waiting for your approval</div>'+pend.map(c => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap"><div class="grow small"><b>'+esc(personName(c))+'</b>'+(c.name ? ' <span class="muted">('+esc(c.email)+')</span>' : '')+' wants to connect as <b>'+esc(ROLE_NAME[c.role])+'</b>'+(c.label?' ('+esc(c.label)+')':'')+' with '+esc(c.player_name||"a player")+'</div><button class="btn sm red" data-act="linkOk" data-id="'+c.id+'">Approve</button><button class="btn sm" data-act="linkNo" data-id="'+c.id+'">Decline</button></div>').join("")+'</div>';
   const cfg = dashCfg(), tid = dashTeam(), W = {};
-  if (tid && (cfg.show.recent || cfg.show.season)) { const pk = dashPick(tid); if (pk.seasons.length) h += '<div class="lsPick dSeasonBar">'+dashSeasonSel(tid, pk)+'</div>'; }
+  let sbar = ''; if (tid && (cfg.show.recent || cfg.show.season)) { const pk = dashPick(tid); if (pk.seasons.length) sbar = '<div class="lsPick dSeasonBar">'+dashSeasonSel(tid, pk)+'</div>'; }
+  W.schedule = () => wSchedule();
+  W.updates = () => wUpdates();
   W.messages = () => wMessages();
   W.recent = () => tid ? wRecent(tid) : '';
   W.season = () => tid ? wSeason(tid) : '';
@@ -1854,7 +1934,7 @@ function dashboardHtml(){
     return !up.length ? '' : '<div class="sect"><h2>Goal deadlines</h2><span class="muted small dlKey"><i class="k7"></i>within a week <i class="k3"></i>3 days</span></div><div class="dlList">'+up.map(g => { const pr = goalProgress(g), info = playerInfo(g.owner_uid,g.tid,g.pid), dl = Math.ceil((dParse(g.due_date) - dParse(today()))/864e5);
       return '<button class="item dlItem'+dueClass(g)+'" data-act="goalEdit" data-id="'+esc(g.id)+'"><div class="grow"><div style="font-weight:700">'+esc(g.title)+'</div><div class="muted small">'+esc(info.name)+' · '+(g.term==="long"?"Long term":"Short term")+' · '+pr.label+'</div></div><span class="dlPill">'+(dl<0 ? 'Past due' : dl===0 ? 'Due today' : dl===1 ? '1 day' : dl+' days')+'</span></button>'; }).join("")+'</div>'; };
   let any = false;
-  cfg.order.forEach(k => { if (!cfg.show[k]) return; const part = W[k](); if (part) { h += '<div class="dW dW-'+k+'">'+part+'</div>'; any = true; } });
+  cfg.order.forEach(k => { if (!cfg.show[k]) return; if (sbar && (k === 'recent' || k === 'season')) { h += sbar; sbar = ''; } const part = W[k](); if (part) { h += '<div class="dW dW-'+k+'">'+part+'</div>'; any = true; } });
   if (!any) h += '<div class="card muted small">'+((cfg.show.recent||cfg.show.season||cfg.show.leaders) && !finGames(null).length ? 'Game and season stats show up here after your first finished game. ' : '')+'Use ⚙︎ Customize to choose what your dashboard shows.</div>';
   if (GOALS.err) h += '<div class="banner warn">'+esc(GOALS.err)+'</div>';
   return '<section class="dash">'+h+'</section>';
@@ -2175,7 +2255,7 @@ const cur = () => stack[stack.length-1];
 function latestGameId(){ const all = Object.entries(S.games).filter(([,g])=>!g.archived).map(([id,g])=>({id,...g})).sort((a,b)=>(b.status==="live")-(a.status==="live")||String(b.date).localeCompare(String(a.date))||(b.created||0)-(a.created||0)); return all.length ? all[0].id : null; }
 function viewGuard(st){ // view-only links: box scores and player stats, nothing else
   if (!viewOnly) return st;
-  if (st.v==="box" || st.v==="player" || st.v==="vplayers") return st;
+  if (st.v==="box" || st.v==="player" || st.v==="vplayers" || st.v==="schedule" || st.v==="event") return st;
   if (st.v==="live" && st.id) return {v:"box", id:st.id};
   if (st.v==="team") return {v:"vplayers", tid:st.id};
   const id = latestGameId(); return id ? {v:"box", id} : {v:"vplayers"};
@@ -2360,34 +2440,29 @@ function acctMenuItems(item){ // shared by both Game Menus
   return AUTH ? item("acctMenu", "👤 Account: "+esc(AUTH.name || AUTH.email || ""), (SYNC.err ? "⚠️ Not synced" : "☁️ Synced to the cloud")+" · "+PLAN_NAMES[planNow()]+" plan")
               : item("signIn", "👤 Sign in", "Already have an account? Get your stats on this device") + item("signUp", "✨ Create a free account", "Keep your stats in the cloud and on all your devices");
 }
+const STATS_VIEWS = ["stats","action","teams","orgs","team","org","live","box","player","upload"], MORE_VIEWS = ["more","settings","manage","plans","admin","inbox","chat","thread","goals","plan","connect","vision"];
+function mainTabs(){ const r = stack[0].v, c = cur().v, n = (AUTH && LIVE_NET && !FOLLOW) ? schUnread() : 0;
+  const onStats = c === "box" || (STATS_VIEWS.includes(r) && !["schedule","event","home"].includes(c)), onSched = r === "schedule", onMore = !onStats && MORE_VIEWS.includes(r);
+  return [["home","Home",I.home,r==="home" && !onStats, n ? (n > 9 ? "9+" : String(n)) : ""],["schedule","Schedule",I.cal,onSched,""],["stats","Stats",I.ball,onStats,""],["more","More",I.more,onMore, AUTH && LIVE_NET && inboxUnread() ? String(Math.min(inboxUnread(),9)) : ""]]; }
 function renderChrome(){
   const c = cur(), isRoot = stack.length===1;
-  const titles = {action:"Action", inbox:"Messages", home:"", teams:"TTO", settings:"Settings", orgs:"Organizations", plans:(LIVE_NET && AUTH ? "Manage account & plan" : "Plans & Pricing"), admin:"Super account", manage:"Manage", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat", thread:"Messages", vision:"Vision Board"};
+  const titles = {schedule:"Schedule", event:"Event", stats:"Stats", more:"More", action:"Action", inbox:"Messages", home:"", teams:"TTO", settings:"Settings", orgs:"Organizations", plans:(LIVE_NET && AUTH ? "Manage account & plan" : "Plans & Pricing"), admin:"Super account", manage:"Manage", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat", thread:"Messages", vision:"Vision Board"};
   let title = titles[c.v] ?? "";
   if (c.v==="org"){ const o=S.orgs[c.id]; title = o? o.name : "Organization"; }
   if (c.v==="team"){ const t=S.teams[c.id]; title = t? t.name : "Team"; }
   if (c.v==="upload") title = "Upload Stats";
   if (c.v==="player"){ const t=S.teams[c.tid], p=t&&(t.players||[]).find(x=>x.id===c.pid); title = p? "#"+p.num+(pShort(p)?" "+pShort(p):"") : "Player"; }
   if (c.v==="box" && c.all) title = "All games"; else if (c.v==="live"||c.v==="box"){ const g=S.games[c.id]; title = g? (c.v==="live"?"Live: ":"")+"vs "+g.opp : "Game"; }
-  const nav = [["home","Home"],["action","Action"],["teams","TTO"]].concat(canManageAccts() ? [["manage","Manage"]] : []).concat([["settings","Settings"]]);
   $("#top").innerHTML =
     (isRoot ? '<div class="brand"><div class="badge"><img src="'+esc(brand().logo)+'" alt="'+esc(brand().title)+'"></div>'+(c.v==="home"?'<div><div class="disp" style="font-size:18px;line-height:1;text-transform:uppercase">'+esc(brand().title)+'</div><div class="muted small">'+esc(brand().sub)+'</div></div>':'')+'</div>'
             : '<button class="iconbtn" data-act="back" aria-label="Back">'+I.back+'</button>') +
     '<div class="ttl">'+esc(c.v==="home"?"":title)+'</div>' +
-    (viewOnly ? msgBtn()+acctBtn()+'<div class="deskNav"><button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox">Box Scores</button><button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">Players</button></div>' :
-    msgBtn()+acctBtn()+'<div class="deskNav">'+nav.map(([v,l])=>v==="settings" ? (canEdit()?'<button class="btn red sm navNew" data-act="newGame">'+I.plus+' New Game</button>':'')+'<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox">Box Scores</button><button data-act="homeMenu">Game Menu</button><button class="'+(stack[0].v===v&&c.v!=="box"?"on":"")+'" data-act="root" data-v="'+v+'">'+l+'</button>' : '<button class="'+(stack[0].v===v&&c.v!=="box"?"on":"")+'" data-act="root" data-v="'+v+'">'+l+'</button>').join("")+
+    (viewOnly ? msgBtn()+acctBtn()+'<div class="deskNav"><button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox">Box Scores</button><button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">Players</button>'+(FOLLOW && FOLLOW.code && LIVE_NET ? '<button class="'+(c.v==="schedule"||c.v==="event"?"on":"")+'" data-act="root" data-v="schedule">Schedule</button>' : '')+'</div>' :
+    msgBtn()+acctBtn()+'<div class="deskNav">'+(canEdit()?'<button class="btn red sm navNew" data-act="newGame">'+I.plus+' New Game</button>':'')+mainTabs().map(([v,l,ico,on,badge]) => '<button class="'+(on?"on":"")+'" data-act="root" data-v="'+v+'">'+l+(badge?' <i class="tabBadge in">'+badge+'</i>':'')+'</button>').join("")+
     '</div>');
   if (viewOnly) { $("#tabs").innerHTML = '<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/></svg>Box Scores</button>'+
-    '<button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">'+I.team+'Players</button>'; return; }
-  $("#tabs").innerHTML =
-    '<button class="'+(stack[0].v==="home"?"on":"")+'" data-act="root" data-v="home">'+I.home+'Home</button>'+
-    '<button class="'+(stack[0].v==="action"?"on":"")+'" data-act="root" data-v="action">'+I.act+'Action</button>'+
-    '<button class="'+((stack[0].v==="teams"||stack[0].v==="orgs")&&c.v!=="box"?"on":"")+'" data-act="root" data-v="teams">'+I.team+'TTO</button>'+
-    (canManageAccts() ? '<button class="'+(stack[0].v==="manage"?"on":"")+'" data-act="root" data-v="manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4-.2 4.1 1.3 4.6 4"/></svg>Manage</button>' : '')+
-    (canEdit()?'<button data-act="newGame"><span class="plus">'+I.plus+'</span>New Game</button>':'')+
-    '<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/></svg>Box Scores</button>'+
-    '<button data-act="homeMenu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>Game Menu</button>'+
-    '<button class="'+(stack[0].v==="settings"?"on":"")+'" data-act="root" data-v="settings">'+I.gear+'Settings</button>';
+    '<button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">'+I.team+'Players</button>'+(FOLLOW && FOLLOW.code && LIVE_NET ? '<button class="'+(c.v==="schedule"||c.v==="event"?"on":"")+'" data-act="root" data-v="schedule">'+I.cal+'Schedule</button>' : ''); return; }
+  $("#tabs").innerHTML = mainTabs().map(([v,l,ico,on,badge]) => '<button class="'+(on?"on":"")+'" data-act="root" data-v="'+v+'">'+ico+'<span class="tabL">'+l+(badge?'<i class="tabBadge">'+badge+'</i>':'')+'</span></button>').join("");
   $("#tabs").style.display = (c.v==="live" && window.innerWidth<900) ? "none" : "";
 }
 function statusBanner(){
@@ -2440,28 +2515,217 @@ function vPlayers(c){
   return h;
 }
 function viewLink(kind, a, b){ return APP_URL + "#view" + (kind==="box" ? "-box-"+a : kind==="player" ? "-"+playerHash(a, b) : ""); }
-function vHome(){
-  const live = liveGames();
+/* ---------- schedules & RSVPs (3.15) ---------- */
+var SCH = {list:null, upd:null, at:0, ctx:"", loading:false, err:"", tab:"up", team:"all", rs:{}, rsAt:{}, seen0:null};
+function schCtx(){ return (AUTH ? AUTH.uid : "-")+"|"+(FOLLOW ? FOLLOW.code||"" : "")+"|"+(SHARE ? SHARE.owner : ""); }
+function schAvail(){ return LIVE_NET && (!!AUTH || !!(FOLLOW && FOLLOW.code)); }
+function schPost(fn, body){ return restApi("rpc/"+fn, {method:"POST", body:JSON.stringify(body||{})}); }
+async function schLoad(force){
+  if (!schAvail() || SCH.loading) return;
+  if (!force && SCH.at && SCH.ctx === schCtx() && Date.now() - SCH.at < 60000) return;
+  SCH.loading = true; const ctx = schCtx();
+  const from = new Date(Date.now() - 150*864e5).toISOString(), to = new Date(Date.now() + 400*864e5).toISOString();
+  try {
+    if (FOLLOW && FOLLOW.code) {
+      const byCode = await liveRpc("sched_by_code", {p_code:FOLLOW.code, p_from:from, p_to:to}) || [];
+      if (AUTH) { try { const mine = await schPost("sched_list", {p_from:from, p_to:to}) || [], ids = new Set(byCode.map(e => e.id)); const got = mine.filter(e => ids.has(e.id));
+          SCH.list = byCode.map(e => got.find(x => x.id === e.id) || e); } catch(e) { SCH.list = byCode; } }
+      else SCH.list = byCode;
+      SCH.upd = [];
+    } else if (AUTH) {
+      const [l, u] = await Promise.all([schPost("sched_list", {p_from:from, p_to:to}), schPost("sched_updates", {p_limit:40})]);
+      SCH.list = l || []; SCH.upd = u || [];
+    }
+    SCH.err = "";
+  } catch(e) { SCH.err = e.message || "Couldn't load the schedule"; if (!SCH.list) SCH.list = []; if (!SCH.upd) SCH.upd = []; }
+  SCH.at = Date.now(); SCH.ctx = ctx; SCH.loading = false; render(true);
+}
+function schReady(){ if (!schAvail()) return false; schLoad(false); return SCH.ctx === schCtx() && SCH.list !== null; }
+function schEvents(){ let L = SCH.list || []; if (SHARE) L = L.filter(e => e.owner_uid === SHARE.owner); if (SCH.team !== "all") L = L.filter(e => schTeamKey(e) === SCH.team); return L; }
+function schTeamKey(e){ return (e.owner_uid||"c")+"|"+e.tid; }
+function schTeams(){ const m = new Map(); (SCH.list||[]).filter(e => !SHARE || e.owner_uid === SHARE.owner).forEach(e => { const k = schTeamKey(e); if (!m.has(k)) m.set(k, e.team_name || "Team"); }); return [...m.entries()]; }
+// can I add events here (own account, or a shared account with write access)?
+function schCanAdd(){ return NET_ON() && !FOLLOW && !viewOnly && Object.keys(S.teams).length > 0 && (!SHARE || SHARE_EDIT.includes(SHARE.role)); }
+function schOwner(){ return SHARE ? SHARE.owner : (AUTH && AUTH.uid); }
+const schD = e => new Date(e.starts_at);
+function schTitle(e){ if (e.kind === "game") return (e.home_away === "away" ? "@ " : "vs ")+(e.opp || "TBD")+(e.title ? " · "+e.title : ""); return e.title || (e.kind === "practice" ? "Practice" : "Event"); }
+function schKindIco(e){ return e.kind === "game" ? "🏀" : e.kind === "practice" ? "🏃" : "📌"; }
+function schTime(e){ const s = schD(e), o = {hour:"numeric", minute:"2-digit"}; let t = s.toLocaleTimeString([], o); if (e.ends_at) t += " – "+new Date(e.ends_at).toLocaleTimeString([], o); return t; }
+function schDayLabel(d){ const t0 = dParse(today()), dd = new Date(d.getFullYear(), d.getMonth(), d.getDate()), n = Math.round((dd - t0)/864e5);
+  return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === -1 ? "Yesterday" : d.toLocaleDateString([], {weekday:"long", month:"short", day:"numeric"}); }
+function schMap(e){ const q = e.address || e.location; if (!q) return ""; const apple = !!window.__NATIVE && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  return (apple ? "https://maps.apple.com/?q=" : "https://www.google.com/maps/search/?api=1&query=")+encodeURIComponent(q); }
+function schDateBlock(e){ const d = schD(e); return '<div class="evDate'+(e.canceled?' x':'')+'"><span>'+d.toLocaleDateString([], {month:"short"}).toUpperCase()+'</span><b>'+d.getDate()+'</b><i>'+d.toLocaleDateString([], {weekday:"short"})+'</i></div>'; }
+function schCounts(e){ const g = +e.going||0, m = +e.maybe||0, n = +e.no||0; return '<span class="evCnt"><b class="ok">'+g+'</b> going'+(m ? ' · <b class="mb">'+m+'</b> maybe' : '')+(n ? ' · <b class="no">'+n+'</b> can\'t' : '')+'</span>'; }
+function schRsvpBtns(e, big){ if (e.canceled) return '<div class="evCanc">Canceled</div>';
+  const my = e.mine && e.mine.status, b = (v, l) => '<button class="rsvp '+v+(my === v ? ' on' : '')+'" data-act="rsvp" data-id="'+esc(e.id)+'" data-v="'+v+'" aria-pressed="'+(my === v)+'">'+l+'</button>';
+  return '<div class="rsvpRow'+(big?' big':'')+'">'+b("going", "✓ Going")+b("maybe", "? Maybe")+b("no", "✕ Can't go")+'</div>'; }
+function schRow(e){ return '<button class="evRow'+(e.canceled?' canc':'')+'" data-act="evOpen" data-id="'+esc(e.id)+'">'+schDateBlock(e)+
+  '<div class="grow" style="min-width:0"><div class="evT">'+schKindIco(e)+' '+esc(schTitle(e))+'</div><div class="muted small">'+esc(schTime(e))+(e.location ? ' · '+esc(e.location) : '')+'</div>'+
+  '<div class="small evMeta">'+(schTeams().length > 1 ? '<span class="evTeam">'+esc(e.team_name||"Team")+'</span>' : '')+(e.canceled ? '<span class="pill l">Canceled</span>' : schCounts(e))+(e.mine && e.mine.status ? ' <span class="evMine '+e.mine.status+'">'+(e.mine.status === "going" ? "You: Going" : e.mine.status === "maybe" ? "You: Maybe" : "You: Can't go")+'</span>' : '')+'</div></div>'+I.chev+'</button>'; }
+function schNotReady(){ if (!LIVE_NET) return '<div class="card muted small">Schedules work in the iPhone and Android apps and at alsportsmedia.com/live.</div>';
+  if (!AUTH && !FOLLOW) return '<div class="card evEmpty"><div class="disp" style="font-size:18px">Team schedule</div><p class="muted small">Sign in to see your teams\' games, practices and events, and to RSVP. Coaches and scorekeepers can add and change the schedule.</p><button class="btn red" data-act="signIn">Sign in</button> <button class="btn" data-act="followOpen">📡 Follow a team</button></div>';
+  return ''; }
+// Home: next event, big, TeamReach-style
+function wSchedule(){ if (!schAvail()) return ''; const ok = schReady(); const now = Date.now() - 2*3600e3;
+  const up = schEvents().filter(e => schD(e).getTime() >= now).sort((a,b) => schD(a) - schD(b)), nx = up[0];
+  let h = '<div class="sect"><h2>Next up</h2><button class="btn sm ghost" data-act="root" data-v="schedule">Full schedule</button></div>';
+  if (!ok) return h+'<div class="card muted small">Loading schedule…</div>';
+  if (!nx) return h+'<div class="card evEmpty"><p class="muted small" style="margin:0 0 8px">Nothing scheduled yet.'+(schCanAdd() ? ' Add your games, practices and events so everyone knows where to be.' : '')+'</p>'+(schCanAdd() ? '<button class="btn red sm" data-act="evNew">＋ Add to schedule</button>' : '')+'</div>';
+  const d = schD(nx), map = schMap(nx);
+  h += '<div class="card evNext'+(nx.canceled?' canc':'')+'"><button class="evNextTop" data-act="evOpen" data-id="'+esc(nx.id)+'"><div class="evNextWhen"><b>'+esc(schDayLabel(d))+'</b> · '+esc(schTime(nx))+'</div>'+
+    '<div class="evNextT">'+schKindIco(nx)+' '+esc(schTitle(nx))+'</div><div class="muted small">'+esc(nx.team_name||"")+(nx.arrive_min ? ' · Arrive '+nx.arrive_min+' min early' : '')+'</div></button>'+
+    (nx.location || nx.address ? '<a class="evLoc" href="'+esc(map)+'" target="_blank" rel="noopener"><span>📍</span><span class="grow" style="min-width:0"><b>'+esc(nx.location || nx.address)+'</b>'+(nx.location && nx.address ? '<span class="muted small evAddr">'+esc(nx.address)+'</span>' : '')+'</span><span class="evDir">Directions</span></a>' : '')+
+    schRsvpBtns(nx, true)+'<div class="evNextFoot">'+(nx.canceled ? '' : schCounts(nx))+'<button class="linkBtn" data-act="evOpen" data-id="'+esc(nx.id)+'">Who\'s coming ›</button></div></div>';
+  if (up.length > 1) h += '<div class="sect"><h2>Coming up</h2></div><div class="card evList">'+up.slice(1, 5).map(schRow).join("")+'</div>';
+  if (schCanAdd()) h += '<div style="margin-top:8px"><button class="btn sm" data-act="evNew">＋ Add to schedule</button></div>';
+  return h; }
+function schUnread(){ const seen = +(P.schSeen||0); return (SCH.upd||[]).filter(u => !u.mine && Date.parse(u.created_at) > seen).length; }
+const SCH_UPD = {added:["🆕","New"], changed:["✏️","Changed"], canceled:["🚫","Canceled"], restored:["↩️","Back on"], deleted:["🗑","Removed"]};
+function wUpdates(){ if (!AUTH || !LIVE_NET || FOLLOW) return ''; schReady(); const L = (SCH.upd||[]).slice(0, 5); if (!L.length) return '';
+  if (SCH.seen0 === null) SCH.seen0 = +(P.schSeen||0);
+  const n = L.filter(u => !u.mine && Date.parse(u.created_at) > SCH.seen0).length;
+  clearTimeout(SCH.seenT); SCH.seenT = setTimeout(() => { const top = Math.max(0, ...(SCH.upd||[]).map(u => Date.parse(u.created_at)||0)); if (top > (+(P.schSeen||0))) { P.schSeen = top; savePrefs(); renderChrome(); } }, 2500);
+  return '<div class="sect"><h2>Updates'+(n ? ' <span class="pill l">'+n+' new</span>' : '')+'</h2></div><div class="card evUpds">'+L.map(u => { const k = SCH_UPD[u.what] || ["•",""], isNew = !u.mine && Date.parse(u.created_at) > SCH.seen0;
+    return '<button class="evUpd'+(isNew?' new':'')+'" '+(u.event_id && u.what !== "deleted" ? 'data-act="evOpen" data-id="'+esc(u.event_id)+'"' : 'disabled')+'><span class="evUIco">'+k[0]+'</span><div class="grow" style="min-width:0"><div><b>'+k[1]+':</b> '+esc(u.title || "")+(u.team_name ? ' <span class="muted small">· '+esc(u.team_name)+'</span>' : '')+'</div><div class="small">'+esc(u.text||"")+'</div>'+
+      '<div class="muted small">'+(u.by ? esc(u.by)+' · ' : '')+schAgo(u.created_at)+'</div></div></button>'; }).join("")+'</div>'; }
+function schAgo(t){ const s = (Date.now() - Date.parse(t))/1000; return s < 90 ? "just now" : s < 3600 ? Math.round(s/60)+" min ago" : s < 86400 ? Math.round(s/3600)+" h ago" : new Date(t).toLocaleDateString([], {month:"short", day:"numeric"}); }
+// Schedule tab
+function vSchedule(){ let h = statusBanner(); const nr = schNotReady(); if (nr) return h+nr;
+  const ok = schReady(), T = schTeams();
+  h += '<div class="schTop"><div class="seg schSeg"><button class="'+(SCH.tab==="up"?"on":"")+'" data-act="schTab" data-v="up">Upcoming</button><button class="'+(SCH.tab==="past"?"on":"")+'" data-act="schTab" data-v="past">Past</button></div>'+
+    (schCanAdd() ? '<button class="btn red sm" data-act="evNew">'+I.plus+' Add</button>' : '')+'<button class="iconbtn" data-act="schRefresh" aria-label="Refresh">⟳</button></div>';
+  if (T.length > 1) h += '<div class="chks schTeams"><button class="chk sm'+(SCH.team==="all"?" on":"")+'" data-act="schTeam" data-v="all">All teams</button>'+T.map(([k, n]) => '<button class="chk sm'+(SCH.team===k?" on":"")+'" data-act="schTeam" data-v="'+esc(k)+'">'+esc(n)+'</button>').join("")+'</div>';
+  if (SCH.err) h += '<div class="banner warn">'+esc(SCH.err)+'</div>';
+  if (!ok) return h+'<div class="card muted small">Loading schedule…</div>';
+  const now = Date.now() - 2*3600e3, L = schEvents().filter(e => SCH.tab === "up" ? schD(e).getTime() >= now : schD(e).getTime() < now).sort((a,b) => SCH.tab === "up" ? schD(a) - schD(b) : schD(b) - schD(a));
+  if (!L.length) return h+'<div class="card evEmpty"><p class="muted small" style="margin:0">'+(SCH.tab === "up" ? 'No upcoming games, practices or events.' : 'No past events in the last 5 months.')+'</p>'+(SCH.tab === "up" && schCanAdd() ? '<button class="btn red sm" data-act="evNew" style="margin-top:10px">＋ Add to schedule</button>' : '')+(FOLLOW ? '' : '<p class="muted small" style="margin:10px 0 0">Following a team with a code? <button class="linkBtn" data-act="followOpen">Follow a team</button> to see its schedule.</p>')+'</div>';
+  let mon = "";
+  L.forEach(e => { const m = schD(e).toLocaleDateString([], {month:"long", year:"numeric"}); if (m !== mon) { if (mon) h += '</div>'; mon = m; h += '<div class="schMon">'+esc(m)+'</div><div class="card evList">'; } h += schRow(e); });
+  return h+'</div>'; }
+// one event
+function vEvent(){ const c = cur(), e = (SCH.list||[]).find(x => x.id === c.id);
+  if (!e) { schReady(); return '<div class="card muted small">'+(SCH.loading || SCH.list === null ? 'Loading…' : 'This event was removed.')+'</div>'; }
+  if (!SCH.rsAt[e.id] || Date.now() - SCH.rsAt[e.id] > 30000) schRsLoad(e.id);
+  const d = schD(e), map = schMap(e), R = SCH.rs[e.id], grp = s => (R||[]).filter(r => r.status === s);
+  let h = '<div class="card evHead'+(e.canceled?' canc':'')+'">'+schDateBlock(e)+'<div class="grow" style="min-width:0"><div class="muted small">'+schKindIco(e)+' '+(e.kind === "game" ? "Game" : e.kind === "practice" ? "Practice" : "Event")+(e.home_away && e.kind === "game" ? ' · '+e.home_away[0].toUpperCase()+e.home_away.slice(1) : '')+' · '+esc(e.team_name||"")+'</div>'+
+    '<h2 class="evH">'+esc(schTitle(e))+'</h2><div>'+esc(d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric", year:"numeric"}))+'</div><div class="muted">'+esc(schTime(e))+(e.arrive_min ? ' · arrive '+e.arrive_min+' min early' : '')+'</div>'+(e.canceled ? '<div class="evCanc" style="margin-top:6px">🚫 This event is canceled</div>' : '')+'</div></div>';
+  if (e.location || e.address) h += '<a class="card evLoc big" href="'+esc(map)+'" target="_blank" rel="noopener"><span style="font-size:22px">📍</span><div class="grow"><b>'+esc(e.location || e.address)+'</b>'+(e.location && e.address ? '<div class="muted small">'+esc(e.address)+'</div>' : '')+'</div><span class="evDir">Directions</span></a>';
+  if (e.notes) h += '<div class="card evNotes">'+esc(e.notes).replace(/\n/g, "<br>")+'</div>';
+  h += '<div class="sect"><h2>Are you going?</h2></div><div class="card">'+schRsvpBtns(e, true)+
+    (!e.canceled && e.mine && e.mine.status ? '<div class="row" style="gap:6px;margin-top:10px"><input id="rsvpNote" maxlength="200" placeholder="Add a note (e.g. arriving late)" value="'+esc(e.mine.note||"")+'" class="grow"><button class="btn sm" data-act="rsvpNote" data-id="'+esc(e.id)+'">Save</button></div>' : '')+
+    (!AUTH ? '<p class="muted small" style="margin:8px 0 0">Sign in to RSVP.</p>' : '')+'</div>';
+  if (!e.canceled) { h += '<div class="sect"><h2>Who\'s coming</h2>'+schCounts(e)+'</div>';
+    if (!AUTH) h += '<div class="card muted small">Sign in to see who\'s coming.</div>';
+    else if (!R) h += '<div class="card muted small">Loading…</div>';
+    else if (!R.length) h += '<div class="card muted small">No RSVPs yet. Be the first.</div>';
+    else h += '<div class="card evWho">'+[["going","Going"],["maybe","Maybe"],["no","Can't go"]].map(([s, l]) => { const g = grp(s); return g.length ? '<div class="evWhoG"><div class="evWhoH '+s+'">'+l+' · '+g.length+'</div>'+g.map(r => '<div class="evWhoP"><span class="av sm">'+esc((r.name||"?")[0].toUpperCase())+'</span><div class="grow">'+esc(r.name)+(r.me ? ' <span class="muted small">(you)</span>' : '')+(r.note ? '<div class="muted small">'+esc(r.note)+'</div>' : '')+'</div></div>').join("")+'</div>' : ''; }).join("")+'</div>'; }
+  if (e.can_edit && !FOLLOW) { h += '<div class="sect"><h2>Manage</h2></div><div class="row evBtns"><button class="btn" data-act="evEdit" data-id="'+esc(e.id)+'">'+I.edit+' Edit</button>'+
+      '<button class="btn" data-act="evCancel" data-id="'+esc(e.id)+'">'+(e.canceled ? '↩️ Restore' : '🚫 Cancel event')+'</button><button class="btn ghost" data-act="evDel" data-id="'+esc(e.id)+'">'+I.trash+' Delete</button></div>';
+    if (e.kind === "game" && !e.canceled && canEdit() && S.teams[e.tid] && (!SHARE || SHARE.owner === e.owner_uid) && (SHARE || e.own)) h += '<button class="btn red" style="margin-top:10px;width:100%" data-act="evStats" data-id="'+esc(e.id)+'">🏀 Keep stats for this game</button>'; }
+  return h; }
+async function schRsLoad(id){ SCH.rsAt[id] = Date.now(); if (!AUTH) return; try { SCH.rs[id] = await schPost("sched_rsvps", {p_event:id}) || []; } catch(e) { SCH.rs[id] = []; } if (cur().v === "event" && cur().id === id) render(true); }
+function schPut(e){ if (!e || !e.id) return; const L = SCH.list || (SCH.list = []), i = L.findIndex(x => x.id === e.id); if (i >= 0) L[i] = {...L[i], ...e}; else L.push(e); }
+async function schRsvp(id, v, note){ const e = (SCH.list||[]).find(x => x.id === id); if (!e) return;
+  if (!AUTH) { toast("Sign in to RSVP"); signInModal(null, null, false); return; }
+  const clear = !note && note !== "" && e.mine && e.mine.status === v; // tap again to clear
+  try {
+    if (FOLLOW && FOLLOW.code) await schPost("sched_follow", {p_code:FOLLOW.code});
+    const r = await schPost("sched_rsvp", {p_event:id, p_status:clear ? "" : v, p_note:note != null ? note : ((e.mine && e.mine.note) || ""), p_name:acctName()});
+    schPut(r); SCH.rsAt[id] = 0; toast(clear ? "RSVP cleared" : v === "going" ? "You're going ✓" : v === "maybe" ? "Marked as maybe" : "Marked as can't go"); render(true);
+  } catch(err) { toast(err.message); } }
+// add / edit
+function evForm(id){ const e = id ? (SCH.list||[]).find(x => x.id === id) : null;
+  const teams = Object.entries(S.teams); if (!e && !teams.length) { toast("Create a team first"); return; }
+  const d = e ? schD(e) : null, pad = n => String(n).padStart(2, "0"), tm = x => pad(x.getHours())+":"+pad(x.getMinutes());
+  const kind = e ? e.kind : (P.evKind || "game"), ha = e ? e.home_away : "home", tid = e ? e.tid : (cur().v === "team" ? cur().id : (SCH.team !== "all" ? SCH.team.split("|")[1] : teams[0][0]));
+  const teamSel = (e && !(S.teams[e.tid] && (SHARE ? SHARE.owner === e.owner_uid : e.own))) ? '<input type="hidden" id="evTeam" value="'+esc(e.tid)+'"><div class="muted small" style="margin-bottom:8px">Team: <b>'+esc(e.team_name)+'</b></div>'
+    : (teams.length > 1 ? '<label class="fld"><span>Team</span><select id="evTeam">'+teams.map(([k, t]) => '<option value="'+esc(k)+'"'+(k === tid ? ' selected' : '')+'>'+esc(t.name)+'</option>').join("")+'</select></label>' : '<input type="hidden" id="evTeam" value="'+esc(teams[0][0])+'">');
+  modal('<h3>'+(e ? 'Edit event' : 'Add to schedule')+'</h3><input type="hidden" id="evId" value="'+esc(e ? e.id : "")+'">'+
+    '<div class="seg evKind" id="evKind">'+[["game","🏀 Game"],["practice","🏃 Practice"],["event","📌 Event"]].map(([k, l]) => '<button type="button" data-v="'+k+'" class="'+(kind === k ? 'on' : '')+'">'+l+'</button>').join("")+'</div>'+teamSel+
+    '<div class="evGameF"'+(kind === "game" ? '' : ' hidden')+'><label class="fld"><span>Opponent</span><input id="evOpp" maxlength="120" value="'+esc(e ? e.opp : "")+'" placeholder="Opponent name"></label>'+
+    '<div class="seg" id="evHa">'+[["home","Home"],["away","Away"],["neutral","Neutral"]].map(([k, l]) => '<button type="button" data-v="'+k+'" class="'+((ha||"home") === k ? 'on' : '')+'">'+l+'</button>').join("")+'</div></div>'+
+    '<label class="fld"><span class="evTitleLab">'+(kind === "game" ? 'Label (optional, e.g. Tournament Rd 1)' : 'Title')+'</span><input id="evTitle" maxlength="120" value="'+esc(e ? e.title : "")+'" placeholder="'+(kind === "practice" ? 'Practice' : kind === "event" ? 'Team photos, banquet…' : '')+'"></label>'+
+    '<label class="fld"><span>Date</span><input type="date" id="evDate" value="'+(d ? dISO(d) : today())+'"></label><div class="row" style="gap:10px"><label class="fld grow"><span>Starts</span><input type="time" id="evStart" value="'+(d ? tm(d) : "18:00")+'"></label><label class="fld grow"><span>Ends <i class="muted" style="font-style:normal;text-transform:none">(optional)</i></span><input type="time" id="evEnd" value="'+(e && e.ends_at ? tm(new Date(e.ends_at)) : "")+'"></label></div>'+
+    '<label class="fld"><span>Arrive early (minutes, optional)</span><input type="number" id="evArrive" min="0" max="600" inputmode="numeric" value="'+(e && e.arrive_min != null ? e.arrive_min : "")+'" placeholder="e.g. 30"></label>'+
+    '<label class="fld"><span>Location</span><input id="evLoc" maxlength="200" value="'+esc(e ? e.location : "")+'" placeholder="Gym or field name"></label>'+
+    '<label class="fld"><span>Address (for directions)</span><input id="evAddr" maxlength="300" value="'+esc(e ? e.address : "")+'" placeholder="Street, city"></label>'+
+    '<label class="fld"><span>Notes</span><textarea id="evNotes" rows="3" maxlength="2000" placeholder="Uniform color, what to bring…">'+esc(e ? e.notes : "")+'</textarea></label>'+
+    (e ? '' : '<label class="mUrg"><input type="checkbox" id="evRep"> <span><b>Repeats weekly</b></span></label><label class="fld evRepUntil" hidden><span>Until</span><input type="date" id="evUntil" value="'+dISO(new Date(Date.now() + 56*864e5))+'"></label>')+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="evSave">Save</button></div>'); }
+document.addEventListener("click", ev => { const b = ev.target.closest("#evKind button, #evHa button"); if (!b) return; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  if (b.closest("#evKind")) { const k = b.dataset.v, g = document.querySelector(".evGameF"); if (g) g.hidden = k !== "game"; const l = document.querySelector(".evTitleLab"); if (l) l.textContent = k === "game" ? "Label (optional, e.g. Tournament Rd 1)" : "Title"; const t = $("#evTitle"); if (t) t.placeholder = k === "practice" ? "Practice" : k === "event" ? "Team photos, banquet…" : ""; } });
+document.addEventListener("change", ev => { if (ev.target && ev.target.id === "evRep") { const u = document.querySelector(".evRepUntil"); if (u) u.hidden = !ev.target.checked; } });
+async function evSave(){ const v = id => ($("#"+id) || {}).value || "", on = sel => { const b = document.querySelector(sel+" button.on"); return b ? b.dataset.v : ""; };
+  const id = v("evId"), kind = on("#evKind") || "game", tid = v("evTeam"), date = v("evDate"), st = v("evStart");
+  if (!date || !st) { toast("Pick a date and start time"); return; }
+  if (kind === "game" && !v("evOpp").trim()) { toast("Add the opponent"); return; }
+  const start = new Date(date+"T"+st); let end = v("evEnd") ? new Date(date+"T"+v("evEnd")) : null; if (end && end <= start) end = new Date(end.getTime() + 864e5);
+  const t = S.teams[tid], data = {kind, title:v("evTitle").trim(), opp:kind === "game" ? v("evOpp").trim() : "", home_away:kind === "game" ? (on("#evHa") || "home") : "",
+    starts_at:start.toISOString(), ends_at:end ? end.toISOString() : "", arrive_min:v("evArrive") === "" ? "" : String(Math.max(0, Math.min(600, parseInt(v("evArrive"))||0))),
+    location:v("evLoc").trim(), address:v("evAddr").trim(), notes:v("evNotes").trim()};
+  if (t) data.team_name = t.name || "Team";
+  if (!id) P.evKind = kind, savePrefs();
+  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "", by = acctName(), btn = document.querySelector('[data-act="evSave"]'); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  try {
+    if (id) { const r = await schPost("sched_save", {p_id:id, p_owner:null, p_tid:tid, p_data:data, p_by:by, p_tz:tz}); schPut(r); closeModal(); toast("Saved · everyone sees the update"); }
+    else { const rep = ($("#evRep")||{}).checked, until = rep ? dParse(v("evUntil")) : null, starts = [start];
+      if (rep && until) { let x = new Date(start); for (let i = 0; i < 52; i++) { x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 7, x.getHours(), x.getMinutes()); if (x > new Date(until.getTime() + 864e5 - 1)) break; starts.push(x); } }
+      const sid = starts.length > 1 ? (crypto.randomUUID ? crypto.randomUUID() : null) : null, dur = end ? end - start : 0; let first = null;
+      for (const s of starts) { const r = await schPost("sched_save", {p_id:null, p_owner:schOwner(), p_tid:tid, p_data:{...data, starts_at:s.toISOString(), ends_at:dur ? new Date(s.getTime() + dur).toISOString() : "", series_id:sid || ""}, p_by:by, p_tz:tz}); schPut(r); first = first || r; }
+      closeModal(); toast(starts.length > 1 ? "Added "+starts.length+" weekly events" : "Added to the schedule");
+      if (first && cur().v !== "schedule" && cur().v !== "home") go("event", {id:first.id}); }
+    SCH.at = 0; schLoad(true); render(true);
+  } catch(err) { toast(err.message); if (btn) { btn.disabled = false; btn.textContent = "Save"; } } }
+async function evCancel(id){ const e = (SCH.list||[]).find(x => x.id === id); if (!e) return;
+  if (!e.canceled) { modal('<h3>Cancel this event?</h3><p class="muted">'+esc(schTitle(e))+' · '+esc(schDayLabel(schD(e)))+'. It stays on the schedule marked <b>Canceled</b>, and everyone sees the update.</p><div class="sheetBtns"><button class="btn" data-act="close">Keep it</button><button class="btn red" data-act="evCancelGo" data-id="'+esc(id)+'">Cancel event</button></div>'); return; }
+  await evCancelGo(id, false); }
+async function evCancelGo(id, val){ try { const r = await schPost("sched_save", {p_id:id, p_owner:null, p_tid:null, p_data:{canceled:val !== false}, p_by:acctName(), p_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""}); schPut(r); closeModal(); toast(val !== false ? "Event canceled" : "Event restored"); schLoad(true); render(true); } catch(err) { toast(err.message); } }
+function evDel(id){ const e = (SCH.list||[]).find(x => x.id === id); if (!e) return;
+  modal('<h3>Delete this event?</h3><p class="muted">'+esc(schTitle(e))+' · '+esc(schDayLabel(schD(e)))+'. RSVPs for it are deleted too. This can\'t be undone. To keep it visible, cancel it instead.</p>'+
+    '<div class="list">'+(e.series_id ? '<button class="item" data-act="evDelGo" data-id="'+esc(id)+'" data-v="one"><div class="grow"><b>Just this one</b></div></button><button class="item" data-act="evDelGo" data-id="'+esc(id)+'" data-v="following"><div class="grow"><b>This and the ones after it</b></div></button><button class="item" data-act="evDelGo" data-id="'+esc(id)+'" data-v="series"><div class="grow"><b>Every event in this series</b></div></button>' : '')+'</div>'+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Keep it</button>'+(e.series_id ? '' : '<button class="btn red" data-act="evDelGo" data-id="'+esc(id)+'" data-v="one">Delete</button>')+'</div>'); }
+async function evDelGo(id, scope){ try { const n = await schPost("sched_delete", {p_id:id, p_scope:scope||"one", p_by:acctName(), p_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""}); closeModal(); toast(n > 1 ? n+" events deleted" : "Event deleted");
+    const e = (SCH.list||[]).find(x => x.id === id); SCH.list = (SCH.list||[]).filter(x => x.id !== id); if (e && e.series_id && scope !== "one") SCH.list = SCH.list.filter(x => x.series_id !== e.series_id || (scope === "following" && schD(x) < schD(e)));
+    if (cur().v === "event") back(); schLoad(true); render(true); } catch(err) { toast(err.message); } }
+// Stats tab: everything about keeping stats in one place
+function vStats(){ const live = liveGames(), teams = Object.entries(S.teams);
   const recent = Object.entries(S.games).filter(([,g])=>g.status==="final" && !g.archived).map(([id,g])=>({id,...g})).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||0)-(a.created||0)).slice(0,6);
-  const teams = Object.entries(S.teams);
-  let h = statusBanner() +
-  '<section class="hero2"><div class="h2Row"><div class="h2Logo"><img src="'+esc(brand().logo)+'" alt="'+esc(brand().title)+' logo"></div><div class="grow" style="min-width:0">'+
-  '<h1>'+esc(brand().title)+' <span>'+esc(brand().sub)+'</span></h1><p class="h2Tag">'+esc(brand().text)+'</p></div></div>'+
-  '<div class="qActs">'+(canEdit()?'<button class="qAct red" data-act="newGame"><b>'+I.plus+'</b><span>New Game</span></button>':'')+'<button class="qAct" data-act="root" data-v="teams"><b>'+I.team+'</b><span>TTO</span></button><button class="qAct" data-act="homeBox"><b>📋</b><span>Box Scores</span></button><button class="qAct" data-act="followOpen"><b>📡</b><span>Follow</span></button></div></section>'+(canManage()?'<div class="heroEdit"><button class="link" data-act="brandForm">✎ Change logo and text</button></div>':'');
-  h += dashboardHtml();
-  if ((P.follows||[]).length) h += '<div class="followBar"><span class="muted small">Following:</span>'+(P.follows||[]).slice(0,4).map(f => '<button class="chk sm" data-act="followGo" data-v="'+esc(f.code)+'">📡 '+esc(f.name||f.code)+'</button>').join("")+'</div>';
-  live.forEach(g => { const s=scoreOf(g); h += '<button class="resume" data-act="openGame" data-id="'+g.id+'"><span class="dot"></span><div class="grow"><div style="font-weight:700">Resume: '+esc(S.teams[g.teamId]?.name||"Team")+' vs '+esc(g.opp)+'</div><div class="muted small">Q'+(g.period||1)+' · '+s.us+'-'+s.them+'</div></div>'+I.chev+'</button>'; });
-  if (!teams.length){
-    h += '<div class="card empty" style="margin-top:16px"><div class="disp">Start with your team</div><p>Add a team and its roster, then start tracking games.</p>'+(canManage()?'<button class="btn red" data-act="newTeam">'+I.plus+' Create Team</button>':'')+'</div>';
-  } else {
-    h += '<div class="sect"><h2>Your Teams</h2><button class="btn sm ghost" data-act="root" data-v="teams">See all</button></div><div class="grid g2">'+teams.slice(0,4).map(([id,t])=>teamCard(id,t)).join("")+'</div>';
-  }
+  let h = statusBanner();
+  live.forEach(g => { const s = scoreOf(g); h += '<button class="resume" data-act="openGame" data-id="'+g.id+'"><span class="dot"></span><div class="grow"><div style="font-weight:700">Resume: '+esc(S.teams[g.teamId]?.name||"Team")+' vs '+esc(g.opp)+'</div><div class="muted small">Q'+(g.period||1)+' · '+s.us+'-'+s.them+'</div></div>'+I.chev+'</button>'; });
+  h += '<div class="stGrid">'+(canEdit() ? '<button class="stBtn red" data-act="newGame"><b>'+I.plus+'</b><span>New Game</span></button>' : '')+
+    '<button class="stBtn" data-act="homeBox"><b>📋</b><span>Box Scores</span></button><button class="stBtn" data-act="root" data-v="action"><b>⚡</b><span>Action</span></button>'+
+    '<button class="stBtn" data-act="root" data-v="teams"><b>'+I.team+'</b><span>Teams &amp; players</span></button><button class="stBtn" data-act="homeMenu"><b>⋯</b><span>Game Menu</span></button></div>';
+  if (!teams.length) h += '<div class="card empty" style="margin-top:16px"><div class="disp">Start with your team</div><p>Add a team and its roster, then start tracking games.</p>'+(canManage()?'<button class="btn red" data-act="newTeam">'+I.plus+' Create Team</button>':'')+'</div>';
+  else h += '<div class="sect"><h2>Your Teams</h2><button class="btn sm ghost" data-act="root" data-v="teams">See all</button></div><div class="grid g2">'+teams.slice(0,4).map(([id,t])=>teamCard(id,t)).join("")+'</div>';
   if (Object.keys(S.games).length) { h += '<div class="sect"><h2>Years &amp; Seasons</h2>'+(canEdit()?'<button class="btn sm'+(homeOrg?' red':'')+'" data-act="toggleHomeOrg">'+(homeOrg?'✓ Done':'🗂 Manage')+'</button>':'')+'</div>';
     if (homeOrg) h += '<div class="homeOrg">'+orgView("*", scopeGames("*"))+'</div>';
     else { const cnt = new Map(); scopeGames("*").forEach(g => { const k = (gYear(g)||"No year")+" · "+(gSeason(g)||"Season not set"); cnt.set(k, (cnt.get(k)||0)+1); });
       h += '<div class="chks ysChips">'+[...cnt.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([k,n])=>'<span class="chk sm">'+esc(k)+' <span class="muted">'+n+'</span></span>').join("")+'</div>'; } }
   h += '<div class="sect"><h2>Recent Games</h2></div>';
   h += recent.length ? '<div class="card list" style="padding:4px 12px">'+recent.map(g=>gameRow(g,true)).join("")+'</div>' : '<div class="card empty">Finished games will show up here.</div>';
+  return h; }
+// More tab
+function vMore(){ const it = (act, ico, l, sub, extra) => '<button class="item" data-act="'+act+'"'+(extra||'')+'><span class="shIco">'+ico+'</span><div class="grow"><div style="font-weight:700">'+l+'</div>'+(sub ? '<div class="muted small">'+sub+'</div>' : '')+'</div>'+I.chev+'</button>';
+  let h = statusBanner()+'<div class="list moreList">';
+  h += AUTH ? it("acctMenu", '<span class="av">'+esc((acctName()||"?")[0].toUpperCase())+'</span>', esc(acctName()), esc(AUTH.email||"")+' · '+PLAN_NAMES[planNow()]+' plan') : it("signIn", "👤", "Sign in", "Save your stats and RSVP to your teams' events");
+  h += it("goInbox", "💬", "Messages", inboxUnread() ? inboxUnread()+" unread" : "Chat with your team");
+  if (canManageAccts()) h += it("root", "👥", "Manage", "People, shared accounts and access levels", ' data-v="manage"');
+  if (ACCT.admin) h += it("acctManage", "⭐", "Super account", "Payments, accounts and limits", ' data-v="admin"');
+  h += it("followOpen", "📡", "Follow a team", "Enter a follow code to see a team's games and schedule");
+  h += it("root", "💳", LIVE_NET && AUTH ? "Account & plan" : "Plans & pricing", "", ' data-v="plans"');
+  h += it("root", "⚙️", "Settings", "Theme, stats options and more", ' data-v="settings"');
+  if (canManage()) h += it("brandForm", "🎨", "Logo and text", "Change the logo and name shown in the app");
+  h += '</div><div class="foot">'+esc(brand().title)+' · '+esc(brand().sub)+' · <a href="'+WEB_URL+'" target="_blank" rel="noopener" style="color:inherit">alsportsmedia.com</a> · Version '+APP_VERSION+'</div>';
+  return h; }
+
+function vHome(){
+  const live = liveGames();
+  let h = statusBanner();
+  if ((P.follows||[]).length) h += '<div class="followBar"><span class="muted small">Following:</span>'+(P.follows||[]).slice(0,4).map(f => '<button class="chk sm" data-act="followGo" data-v="'+esc(f.code)+'">📡 '+esc(f.name||f.code)+'</button>').join("")+'</div>';
+  live.forEach(g => { const s=scoreOf(g); h += '<button class="resume" data-act="openGame" data-id="'+g.id+'"><span class="dot"></span><div class="grow"><div style="font-weight:700">Resume: '+esc(S.teams[g.teamId]?.name||"Team")+' vs '+esc(g.opp)+'</div><div class="muted small">Q'+(g.period||1)+' · '+s.us+'-'+s.them+'</div></div>'+I.chev+'</button>'; });
+  if (!schAvail()) h += schNotReady();
+  h += dashboardHtml();
   if (!AUTH) h += '<div class="sect"><h2>Your account</h2></div>'+webCard();
   h += '<div class="foot">'+esc(brand().title)+' · '+esc(brand().sub)+' · <a href="'+WEB_URL+'" target="_blank" rel="noopener" style="color:inherit">alsportsmedia.com</a> · Version '+APP_VERSION+'</div>';
   return h;
@@ -4911,13 +5175,13 @@ function gameForm(opts){
   if (!teams.length) { toast("Create a team first"); teamForm(); return; }
   const editing = opts.gid ? S.games[opts.gid] : null;
   let tid = editing ? editing.teamId : (opts.tid || (cur().v==="team" ? cur().id : teams[0][0]));
-  let ha = editing ? editing.ha : "home";
+  let ha = editing ? editing.ha : (opts.ha || "home");
   const opps = [...new Set(Object.values(S.games).map(g=>g.opp).filter(Boolean))];
   modal('<h3>'+(editing?"Edit Game":"New Game")+'</h3><form id="f">'+
     (editing?'':'<label class="fld"><span>Your team</span><select name="team" id="selTeam">'+teams.map(([k,t])=>'<option value="'+k+'"'+(k===tid?" selected":"")+'>'+esc(t.name)+'</option>').join("")+'</select></label>')+
-    '<label class="fld"><span>Opponent</span><input name="opp" required maxlength="40" list="opps" value="'+esc(editing?editing.opp:"")+'" placeholder="Opponent name"><datalist id="opps">'+opps.map(o=>'<option value="'+esc(o)+'">').join("")+'</datalist></label>'+
+    '<label class="fld"><span>Opponent</span><input name="opp" required maxlength="40" list="opps" value="'+esc(editing?editing.opp:(opts.opp||""))+'" placeholder="Opponent name"><datalist id="opps">'+opps.map(o=>'<option value="'+esc(o)+'">').join("")+'</datalist></label>'+
     '<div class="row" style="gap:10px"><div class="fld grow"><span>Location</span><div class="seg" id="ha"><button type="button" data-v="home" class="'+(ha==="home"?"on":"")+'">Home</button><button type="button" data-v="away" class="'+(ha==="away"?"on":"")+'">Away</button></div></div>'+
-    '<label class="fld grow"><span>Date</span><input type="date" name="date" value="'+esc(editing?editing.date:today())+'"></label></div>'+
+    '<label class="fld grow"><span>Date</span><input type="date" name="date" value="'+esc(editing?editing.date:(opts.date||today()))+'"></label></div>'+
     (editing?'':'<div class="row" style="gap:10px"><label class="fld grow"><span>Format</span><select name="periods" id="selFmt"><option value="4">4 Quarters</option><option value="2">2 Halves</option></select></label><label class="fld" style="width:130px"><span>Minutes each</span><input name="plen" id="plenIn" type="number" min="1" max="40" step="1" value="8" inputmode="numeric"></label></div>')+
     (()=>{ const R = editing ? gRules(editing) : {toN: P.toN != null ? P.toN : 5, toPer: P.toPer || "game", fN: P.fN != null ? P.fN : 5, fPer: P.fPer || "quarter"};
       const sel = (nm, opts, v) => '<select name="'+nm+'">'+opts.map(([k,l])=>'<option value="'+k+'"'+(k===v?" selected":"")+'>'+l+'</option>').join("")+'</select>';
@@ -5057,8 +5321,8 @@ function render(fromSnap){
   if (c.v!=="live" && c.v!=="box" && c.v!=="player") shotEdit = null;
   if (c.v!=="live") { lineupOpen = false; livePage = "track"; benchMore = false; oppMore = false; stopTick(); if (dict && voiceState !== "idle") dict.stop().catch(()=>{}); }
   renderChrome();
-  if (viewOnly && !(c.v==='box'||c.v==='player'||c.v==='vplayers')) { stack[stack.length-1] = viewGuard(c); return render(fromSnap); }
-  const V = {action:vAction, inbox:vInbox, orgs:vTeams, org:vOrg, plans:vPlans, admin:vAdmin, manage:vManage, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, thread:vThread, vision:vVision, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
+  if (viewOnly && !(c.v==='box'||c.v==='player'||c.v==='vplayers'||c.v==='schedule'||c.v==='event')) { stack[stack.length-1] = viewGuard(c); return render(fromSnap); }
+  const V = {schedule:vSchedule, event:vEvent, stats:vStats, more:vMore, action:vAction, inbox:vInbox, orgs:vTeams, org:vOrg, plans:vPlans, admin:vAdmin, manage:vManage, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, thread:vThread, vision:vVision, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
   syncHash(c);
   $("#view").innerHTML = (SHARE ? '<div class="viewBanner followBanner"><span>👥 <b>'+esc(SHARE.name)+'</b>\'s account · '+esc(roleName(SHARE.role))+(viewOnly ? " (view only)" : "")+'</span><button class="btn sm" data-act="shareExit">Back to my account</button></div>' : FOLLOW ? '<div class="viewBanner followBanner"><span>📡 Following <b>'+esc(FOLLOW.name)+'</b> · '+esc(FOLLOW.code)+' · live</span><button class="btn sm" data-act="exitFollow">Exit</button></div>' : viewOnly ? '<div class="viewBanner">👁 View only · box scores and player stats</div>' : '') + V(c);
   const sep = $("#shotEditPick"); if (sep) { sep.addEventListener("click", shotEditClick); if (sep.scrollIntoView) sep.scrollIntoView({block:"nearest"}); }
@@ -5090,6 +5354,20 @@ document.addEventListener("click", async ev => {
     case "close": closeModal(); break;
     case "back": back(); break;
     case "root": root(d.v); break;
+    case "schTab": SCH.tab = d.v === "past" ? "past" : "up"; render(); break;
+    case "schTeam": SCH.team = d.v || "all"; render(); break;
+    case "schRefresh": SCH.at = 0; schLoad(true); toast("Refreshing…"); break;
+    case "evOpen": go("event", {id:d.id}); break;
+    case "evNew": if (!NET_ON()) { signInModal(null, null, false); break; } evForm(null); break;
+    case "evEdit": evForm(d.id); break;
+    case "evSave": evSave(); break;
+    case "evCancel": evCancel(d.id); break;
+    case "evCancelGo": evCancelGo(d.id, true); break;
+    case "evDel": evDel(d.id); break;
+    case "evDelGo": evDelGo(d.id, d.v); break;
+    case "rsvp": schRsvp(d.id, d.v); break;
+    case "rsvpNote": { const e = (SCH.list||[]).find(x => x.id === d.id); if (e && e.mine) schRsvp(d.id, e.mine.status, ($("#rsvpNote")||{}).value || ""); break; }
+    case "evStats": { const e = (SCH.list||[]).find(x => x.id === d.id); if (!e || !S.teams[e.tid]) break; if (!gateAct("newGame", {})) break; gameForm({tid:e.tid, opp:e.opp, date:dISO(schD(e)), ha:e.home_away === "away" ? "away" : "home"}); break; }
     case "setTheme": P.theme = d.v === "light" ? "light" : "dark"; savePrefs(); applyTheme(); render(); break;
     case "termTog": { const o = {...(S.settings.goalTerms||{})}; o[d.k] = !termOn(d.k); S.settings.goalTerms = o; persist("settings", "goalTerms"); render(); break; }
     case "actReorder": ACT_REORDER = !ACT_REORDER; render(); break;
