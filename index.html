@@ -971,6 +971,15 @@ body.light .cLines{stroke:#5b4a36;stroke-opacity:.9}body.light .cLines circle[st
 .stBtn b svg{width:24px;height:24px}
 .stBtn.red{background:var(--red);border-color:var(--red);color:#fff}
 .moreList .item .av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;background:var(--red);color:#fff;font-weight:800}
+
+/* 3.16 live screen holds still: fixed heights so taps don't resize the pad */
+.lvWho{height:38px;box-sizing:border-box}
+.lv .lvR{height:26px;min-height:26px;box-sizing:border-box}
+.lvRecent{flex:none}
+.lvRlist{height:calc(2 * 26px);flex:none}
+@media (min-width:700px) and (min-height:521px){ .lvRlist{height:calc(5 * 26px)} }
+@media (max-height:520px) and (min-width:700px){ .lvWho{height:26px} .lvRlist{height:26px} }
+body.live .toast{max-width:min(92vw,520px)}
 </style>
 <style>[data-act="copyViewLink"]{display:none!important}</style>
 </head>
@@ -1398,7 +1407,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.15";
+const APP_VERSION = "3.16";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -2269,6 +2278,7 @@ let toastT;
 function toast(msg, undoId){ clearTimeout(toastT); let el = $(".toast"); if(!el){ el=document.createElement("div"); el.className="toast"; document.body.appendChild(el);}
   el.textContent = msg;
   if (undoId && canEdit()) { const b = document.createElement("button"); b.className = "tundo"; b.dataset.act = "undoEv"; b.dataset.eid = undoId; b.textContent = "Undo"; el.appendChild(b); }
+  if (document.body.classList.contains("live")) { const hd = document.querySelector(".lvHead"); el.style.top = hd ? Math.round(hd.getBoundingClientRect().bottom + 4)+"px" : ""; } else el.style.top = "";
   toastT=setTimeout(()=>el.remove(), undoId ? 5000 : 2400); }
 function evDesc(g, e){ const t = S.teams[g.teamId] || {players:[]};
   if (!e.p && (e.k==="tmo" || e.k==="pf")) return (e.side==="opp" ? g.opp : t.name||"Team")+" · "+(e.k==="tmo" ? "Timeout" : "Team foul");
@@ -2299,7 +2309,7 @@ function canOrg(){ return !viewOnly && !readOnly && roleAtLeast("admin"); }     
 const INBOX = {list:[], at:0, busy:false, err:"", contacts:null, cAt:0, filter:"chats", groups:[]};
 function inboxUnread(){ return (INBOX.list||[]).filter(m => m.box === "in" && !m.read_at).length; }
 async function inboxLoad(force){ if (!NET_ON() || INBOX.busy || (!force && Date.now() - INBOX.at < 30000)) return; INBOX.busy = true;
-  try { const before = JSON.stringify((INBOX.list||[]).map(m => [m.id, m.read_at])); INBOX.list = await restApi("rpc/inbox_list", {method:"POST", body:"{}"}) || []; INBOX.err = ""; try { INBOX.reqs = await restApi("rpc/contact_requests_in", {method:"POST", body:"{}"}) || []; } catch(e) { INBOX.reqs = INBOX.reqs || []; } await groupsLoad(); if (!INBOX.contacts) inboxContacts(); INBOX.at = Date.now();
+  try { const before = JSON.stringify((INBOX.list||[]).map(m => [m.id, m.read_at])); INBOX.list = await restApi("rpc/inbox_list", {method:"POST", body:"{}"}) || []; INBOX.err = ""; try { INBOX.reqs = await restApi("rpc/contact_requests_in", {method:"POST", body:"{}"}) || []; } catch(e) { INBOX.reqs = INBOX.reqs || []; } try { INBOX.ginv = await restApi("rpc/group_invites_in", {method:"POST", body:"{}"}) || []; } catch(e) { INBOX.ginv = INBOX.ginv || []; } await groupsLoad(); if (!INBOX.contacts) inboxContacts(); INBOX.at = Date.now();
     if (before !== JSON.stringify(INBOX.list.map(m => [m.id, m.read_at])) && !$("#modal").innerHTML) render(); else { const b = $(".msgBtn i"); if (b) b.textContent = inboxUnread() || ""; } }
   catch(e) { INBOX.err = e.message; INBOX.at = Date.now(); } finally { INBOX.busy = false; } }
 async function inboxContacts(){ if (INBOX.contacts && Date.now() - INBOX.cAt < 120000) return INBOX.contacts; try { INBOX.contacts = await restApi("rpc/inbox_contacts", {method:"POST", body:"{}"}) || []; INBOX.cAt = Date.now(); } catch(e) { INBOX.contacts = INBOX.contacts || []; toast("Couldn't load people: "+e.message); } return INBOX.contacts; }
@@ -2348,12 +2358,29 @@ function vThread(c){ if (!NET_ON()) return vInbox(); inboxLoad(false); const k =
   return h; }
 async function thrMarkRead(L){ L.forEach(m => { m.read_at = new Date().toISOString(); }); const b = $(".msgBtn i"); if (b) b.textContent = inboxUnread() || "";
   for (const m of L) { try { await restApi("rpc/inbox_mark", {method:"POST", body:JSON.stringify({p_id:m.id, p_read:true})}); } catch(e) {} } }
+var GRPINV = [];
+function grpKeep(){ return {nm:($("#grpName")||{}).value, chk:[...document.querySelectorAll(".grpChk:checked")].map(x => x.value)}; }
+function grpRedraw(g, k){ grpModal(g); if ($("#grpName") && k.nm != null) $("#grpName").value = k.nm; document.querySelectorAll(".grpChk").forEach(x => { x.checked = k.chk.includes(x.value); }); }
+function grpInviteText(gname, emails){ const nm = acctName() || "A friend", one = emails.length === 1;
+  return "Hi!\n\n"+nm+" added you to the group chat \""+gname+"\" on Basketball Stats by AL Sports Media.\n\nTo join:\n"+
+    "1. Get the free app:\n   • iPhone or iPad: open the App Store and search \"Basketball Stats by ALSM\"\n   • Android: open Google Play and search \"Basketball Stats by AL Sports Media\"\n   • Or use it in any web browser: https://alsportsmedia.com/live/\n"+
+    "2. Tap Sign in and create a free account using "+(one ? "this email address: "+emails[0] : "the email address this message was sent to")+".\n"+
+    "3. Tap Messages (💬). The invite to \""+gname+"\" is at the top. Tap Join.\n\nSee you there!"; }
+function grpInviteModal(gname, emails, gid){ const enc = encodeURIComponent, body = grpInviteText(gname, emails);
+  const href = "mailto:"+emails.map(enc).join(",")+"?subject="+enc("Join our group chat \""+gname+"\" on AL Sports Media")+"&body="+enc(body);
+  modal('<h3>Invite sent to the group</h3><p class="small">'+emails.map(esc).join(", ")+(emails.length > 1 ? ' are' : ' is')+' invited to <b>'+esc(gname)+'</b>. They\'ll see the invite under Messages when they sign in with that email.</p>'+
+    '<p class="muted small">New to the app? Send them how to get it. Your email app opens with this message ready:</p><div class="card small" style="white-space:pre-wrap;max-height:200px;overflow:auto">'+esc(body)+'</div>'+
+    '<div class="sheetBtns"><button class="btn" data-act="'+(gid ? 'grpGo' : 'close')+'" data-id="'+esc(gid||"")+'">Done</button><button class="btn" data-act="grpInvCopy">Copy text</button><a class="btn red" href="'+esc(href)+'" target="_blank" rel="noopener" style="text-decoration:none">✉️ Email them</a></div>');
+  GRPINV.lastText = body; }
 function grpModal(g){ const P = INBOX.contacts || [], mem = new Set(g ? (g.members||[]).map(x => x.id) : []), own = g && g.owner === myUid();
   modal('<h3>'+(g ? 'Group settings' : 'New group chat')+'</h3><label class="fld"><span>Group name</span><input id="grpName" maxlength="60" value="'+esc(g ? g.name : "")+'" placeholder="e.g. Varsity parents, Skills crew"></label>'+
     (g ? '<div class="mLab" style="width:auto;margin:6px 0">In this group</div><div class="list">'+(g.members||[]).map(x => '<div class="item"><div class="grow">'+esc(x.id === myUid() ? 'You' : x.name)+(x.id === g.owner ? ' <span class="muted small">· made the group</span>' : '')+'</div>'+(own && x.id !== g.owner ? '<button class="btn sm ghost" data-act="grpRm" data-id="'+esc(g.id)+'" data-u="'+esc(x.id)+'">Remove</button>' : '')+'</div>').join("")+'</div>' : '')+
-    '<div class="mLab" style="width:auto;margin:10px 0 6px">'+(g ? 'Add people' : 'Who\'s in it?')+'</div>'+
+    (g ? ((g.invites||[]).length ? '<div class="mLab" style="width:auto;margin:6px 0">Invited, waiting to join</div><div class="list">'+g.invites.map(x => '<div class="item"><div class="grow">✉️ '+esc(x.email)+'</div></div>').join("")+'</div>' : '') : '<div class="list"><div class="item"><div class="grow"><b>You</b> <span class="muted small">· you\'re in this group</span></div></div></div>')+
+    '<div class="mLab" style="width:auto;margin:10px 0 6px">'+(g ? 'Add people' : 'Who else is in it?')+'</div>'+
     (P.filter(x => !mem.has(x.user_id)).length ? '<div class="list grpPick">'+P.filter(x => !mem.has(x.user_id)).map(x => '<label class="item" style="cursor:pointer"><input type="checkbox" class="grpChk" value="'+esc(x.user_id)+'"> <div class="grow"><b>'+esc(x.name || (x.email||"").split("@")[0])+'</b> <span class="muted small">'+esc(x.roles||"")+'</span></div></label>').join("")+'</div>' : '<p class="muted small">No one else to add yet.</p>')+
-    '<div class="mExt"><div class="mLab" style="margin-bottom:4px">Add someone outside your team by email + code</div><div class="row" style="gap:6px;flex-wrap:wrap"><input id="grpEm" type="email" placeholder="Their email" style="flex:2 1 160px"><input id="grpCd" placeholder="Their code (AL-…)" autocapitalize="characters" style="flex:1 1 110px"><button class="btn sm" data-act="grpAddExt" data-id="'+esc(g ? g.id : "")+'">Add</button></div></div>'+
+    '<div class="mExt"><div class="mLab" style="margin-bottom:4px">Add someone outside your team</div><div class="row" style="gap:6px;flex-wrap:wrap"><input id="grpEm" type="email" autocomplete="off" placeholder="Their email" style="flex:2 1 160px"><input id="grpCd" autocomplete="off" placeholder="Code (optional)" autocapitalize="characters" style="flex:1 1 110px"><button class="btn sm" data-act="grpAddExt" data-id="'+esc(g ? g.id : "")+'">Add</button></div>'+
+    '<div class="muted small" style="margin-top:6px">No code, or new to the app? Just add their email. They get an invite to join the group, and we\'ll help you send them how to get the app.</div>'+
+    (GRPINV.length ? '<div class="chks" style="margin-top:8px">'+GRPINV.map(x => '<span class="chk sm on">✉️ '+esc(x)+' <button class="linkBtn" data-act="grpInvRm" data-v="'+esc(x)+'" aria-label="Remove '+esc(x)+'">✕</button></span>').join("")+'</div>' : '')+'</div>'+
     '<div class="sheetBtns">'+(g ? '<button class="btn ghost" data-act="grpLeave" data-id="'+esc(g.id)+'" style="color:var(--red2)">Leave group</button>' : '')+'<button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="grpSave" data-id="'+esc(g ? g.id : "")+'">'+(g ? 'Save' : 'Create group')+'</button></div>'); }
 async function groupsLoad(){ try { INBOX.groups = await restApi("rpc/group_list", {method:"POST", body:"{}"}) || []; } catch(e) { INBOX.groups = INBOX.groups || []; } }
 function vInbox(){
@@ -2363,6 +2390,7 @@ function vInbox(){
   let h = '<div class="card"><div class="row" style="gap:8px"><div class="grow"><h2 style="font-size:20px">💬 Messages</h2><div class="muted small">'+(n ? n+' unread' : 'All caught up')+'</div></div><button class="btn sm ghost" data-act="msgReload" aria-label="Refresh">↻</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn red sm" data-act="msgNew">✏️ New message</button><button class="btn sm" data-act="grpNew">👥 New group</button>'+(n ? '<button class="btn sm" data-act="msgAllRead">Mark all read</button>' : '')+'</div>'+
     '<div class="seg" style="margin-top:10px">'+[["chats","Chats"],["all","Inbox"],["unread","Unread"+(n?' ('+n+')':'')],["urgent","Urgent"],["sent","Sent"]].map(([k,l]) => '<button class="'+(f===k?'on':'')+'" data-act="msgFilter" data-v="'+k+'">'+l+'</button>').join("")+'</div></div>';
   if (INBOX.err) h += '<div class="banner warn">'+esc(INBOX.err)+'</div>';
+  if ((INBOX.ginv||[]).length) h += '<div class="card"><h3 style="margin:0 0 6px">Group chat invites</h3>'+INBOX.ginv.map(r => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><div class="grow" style="min-width:0"><b>👥 '+esc(r.group_name)+'</b><div class="muted small">'+esc(r.from_name || (r.from_email||"").split("@")[0])+' invited you · '+(+r.members||1)+(+r.members === 1 ? ' person' : ' people')+' in it</div></div><button class="btn sm red" data-act="ginvResp" data-id="'+esc(r.id)+'" data-v="1">Join</button><button class="btn sm ghost" data-act="ginvResp" data-id="'+esc(r.id)+'" data-v="0">Decline</button></div>').join("")+'</div>';
   if ((INBOX.reqs||[]).length) h += '<div class="card"><h3 style="margin:0 0 6px">Connect requests</h3>'+INBOX.reqs.map(r => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><div class="grow" style="min-width:0"><b>'+esc(r.from_name || (r.from_email||"").split("@")[0])+'</b> <span class="muted small">'+esc(r.from_email||"")+'</span>'+(r.note ? '<div class="small">'+esc(r.note)+'</div>' : '')+'<div class="muted small">wants to message with you</div></div><button class="btn sm red" data-act="connResp" data-id="'+esc(r.id)+'" data-v="1">Accept</button><button class="btn sm ghost" data-act="connResp" data-id="'+esc(r.id)+'" data-v="0">Decline</button></div>').join("")+'</div>';
   if (f === "chats") return h + (TH.length ? '<div class="card mList">'+TH.map(thrRow).join("")+'</div><p class="muted small" style="text-align:center">Every person and group has one conversation. Tap a name to see it all, pin what matters.</p>' : '<div class="card muted small" style="text-align:center">'+(INBOX.at ? 'No conversations yet. Start one with ✏️ New message or 👥 New group.' : 'Loading…')+'</div>');
   h += sorted.length ? '<div class="card mList">'+sorted.map(msgRow).join("")+'</div>' : '<div class="card muted small" style="text-align:center">'+(INBOX.at ? (f === "sent" ? 'Nothing sent yet.' : 'No messages here.') : 'Loading…')+'</div>';
@@ -2545,7 +2573,7 @@ function schEvents(){ let L = SCH.list || []; if (SHARE) L = L.filter(e => e.own
 function schTeamKey(e){ return (e.owner_uid||"c")+"|"+e.tid; }
 function schTeams(){ const m = new Map(); (SCH.list||[]).filter(e => !SHARE || e.owner_uid === SHARE.owner).forEach(e => { const k = schTeamKey(e); if (!m.has(k)) m.set(k, e.team_name || "Team"); }); return [...m.entries()]; }
 // can I add events here (own account, or a shared account with write access)?
-function schCanAdd(){ return NET_ON() && !FOLLOW && !viewOnly && Object.keys(S.teams).length > 0 && (!SHARE || SHARE_EDIT.includes(SHARE.role)); }
+function schCanAdd(){ return NET_ON() && !FOLLOW && !viewOnly && (!SHARE || SHARE_EDIT.includes(SHARE.role)); }
 function schOwner(){ return SHARE ? SHARE.owner : (AUTH && AUTH.uid); }
 const schD = e => new Date(e.starts_at);
 function schTitle(e){ if (e.kind === "game") return (e.home_away === "away" ? "@ " : "vs ")+(e.opp || "TBD")+(e.title ? " · "+e.title : ""); return e.title || (e.kind === "practice" ? "Practice" : "Event"); }
@@ -2562,7 +2590,7 @@ function schRsvpBtns(e, big){ if (e.canceled) return '<div class="evCanc">Cancel
   return '<div class="rsvpRow'+(big?' big':'')+'">'+b("going", "✓ Going")+b("maybe", "? Maybe")+b("no", "✕ Can't go")+'</div>'; }
 function schRow(e){ return '<button class="evRow'+(e.canceled?' canc':'')+'" data-act="evOpen" data-id="'+esc(e.id)+'">'+schDateBlock(e)+
   '<div class="grow" style="min-width:0"><div class="evT">'+schKindIco(e)+' '+esc(schTitle(e))+'</div><div class="muted small">'+esc(schTime(e))+(e.location ? ' · '+esc(e.location) : '')+'</div>'+
-  '<div class="small evMeta">'+(schTeams().length > 1 ? '<span class="evTeam">'+esc(e.team_name||"Team")+'</span>' : '')+(e.canceled ? '<span class="pill l">Canceled</span>' : schCounts(e))+(e.mine && e.mine.status ? ' <span class="evMine '+e.mine.status+'">'+(e.mine.status === "going" ? "You: Going" : e.mine.status === "maybe" ? "You: Maybe" : "You: Can't go")+'</span>' : '')+'</div></div>'+I.chev+'</button>'; }
+  '<div class="small evMeta">'+(schTeams().length > 1 ? (e.team_name ? '<span class="evTeam">'+esc(e.team_name)+'</span>' : '') : '')+(e.canceled ? '<span class="pill l">Canceled</span>' : schCounts(e))+(e.mine && e.mine.status ? ' <span class="evMine '+e.mine.status+'">'+(e.mine.status === "going" ? "You: Going" : e.mine.status === "maybe" ? "You: Maybe" : "You: Can't go")+'</span>' : '')+'</div></div>'+I.chev+'</button>'; }
 function schNotReady(){ if (!LIVE_NET) return '<div class="card muted small">Schedules work in the iPhone and Android apps and at alsportsmedia.com/live.</div>';
   if (!AUTH && !FOLLOW) return '<div class="card evEmpty"><div class="disp" style="font-size:18px">Team schedule</div><p class="muted small">Sign in to see your teams\' games, practices and events, and to RSVP. Coaches and scorekeepers can add and change the schedule.</p><button class="btn red" data-act="signIn">Sign in</button> <button class="btn" data-act="followOpen">📡 Follow a team</button></div>';
   return ''; }
@@ -2622,7 +2650,7 @@ function vEvent(){ const c = cur(), e = (SCH.list||[]).find(x => x.id === c.id);
     else h += '<div class="card evWho">'+[["going","Going"],["maybe","Maybe"],["no","Can't go"]].map(([s, l]) => { const g = grp(s); return g.length ? '<div class="evWhoG"><div class="evWhoH '+s+'">'+l+' · '+g.length+'</div>'+g.map(r => '<div class="evWhoP"><span class="av sm">'+esc((r.name||"?")[0].toUpperCase())+'</span><div class="grow">'+esc(r.name)+(r.me ? ' <span class="muted small">(you)</span>' : '')+(r.note ? '<div class="muted small">'+esc(r.note)+'</div>' : '')+'</div></div>').join("")+'</div>' : ''; }).join("")+'</div>'; }
   if (e.can_edit && !FOLLOW) { h += '<div class="sect"><h2>Manage</h2></div><div class="row evBtns"><button class="btn" data-act="evEdit" data-id="'+esc(e.id)+'">'+I.edit+' Edit</button>'+
       '<button class="btn" data-act="evCancel" data-id="'+esc(e.id)+'">'+(e.canceled ? '↩️ Restore' : '🚫 Cancel event')+'</button><button class="btn ghost" data-act="evDel" data-id="'+esc(e.id)+'">'+I.trash+' Delete</button></div>';
-    if (e.kind === "game" && !e.canceled && canEdit() && S.teams[e.tid] && (!SHARE || SHARE.owner === e.owner_uid) && (SHARE || e.own)) h += '<button class="btn red" style="margin-top:10px;width:100%" data-act="evStats" data-id="'+esc(e.id)+'">🏀 Keep stats for this game</button>'; }
+    if (e.kind === "game" && !e.canceled && canEdit() && Object.keys(S.teams).length && (!e.tid || S.teams[e.tid]) && (!SHARE || SHARE.owner === e.owner_uid) && (SHARE || e.own)) h += '<button class="btn red" style="margin-top:10px;width:100%" data-act="evStats" data-id="'+esc(e.id)+'">🏀 Keep stats for this game</button>'; }
   return h; }
 async function schRsLoad(id){ SCH.rsAt[id] = Date.now(); if (!AUTH) return; try { SCH.rs[id] = await schPost("sched_rsvps", {p_event:id}) || []; } catch(e) { SCH.rs[id] = []; } if (cur().v === "event" && cur().id === id) render(true); }
 function schPut(e){ if (!e || !e.id) return; const L = SCH.list || (SCH.list = []), i = L.findIndex(x => x.id === e.id); if (i >= 0) L[i] = {...L[i], ...e}; else L.push(e); }
@@ -2636,11 +2664,11 @@ async function schRsvp(id, v, note){ const e = (SCH.list||[]).find(x => x.id ===
   } catch(err) { toast(err.message); } }
 // add / edit
 function evForm(id){ const e = id ? (SCH.list||[]).find(x => x.id === id) : null;
-  const teams = Object.entries(S.teams); if (!e && !teams.length) { toast("Create a team first"); return; }
+  const teams = Object.entries(S.teams);
   const d = e ? schD(e) : null, pad = n => String(n).padStart(2, "0"), tm = x => pad(x.getHours())+":"+pad(x.getMinutes());
-  const kind = e ? e.kind : (P.evKind || "game"), ha = e ? e.home_away : "home", tid = e ? e.tid : (cur().v === "team" ? cur().id : (SCH.team !== "all" ? SCH.team.split("|")[1] : teams[0][0]));
-  const teamSel = (e && !(S.teams[e.tid] && (SHARE ? SHARE.owner === e.owner_uid : e.own))) ? '<input type="hidden" id="evTeam" value="'+esc(e.tid)+'"><div class="muted small" style="margin-bottom:8px">Team: <b>'+esc(e.team_name)+'</b></div>'
-    : (teams.length > 1 ? '<label class="fld"><span>Team</span><select id="evTeam">'+teams.map(([k, t]) => '<option value="'+esc(k)+'"'+(k === tid ? ' selected' : '')+'>'+esc(t.name)+'</option>').join("")+'</select></label>' : '<input type="hidden" id="evTeam" value="'+esc(teams[0][0])+'">');
+  const kind = e ? e.kind : (P.evKind || "game"), ha = e ? e.home_away : "home", tid = e ? (S.teams[e.tid] ? e.tid : "") : (cur().v === "team" ? cur().id : (SCH.team !== "all" ? SCH.team.split("|")[1] : ""));
+  const teamSel = (e && !(SHARE ? SHARE.owner === e.owner_uid : e.own)) ? '<input type="hidden" id="evTeam" value="'+esc(e.tid)+'"><div class="muted small" style="margin-bottom:8px">Team: <b>'+esc(e.team_name)+'</b></div>'
+    : '<label class="fld"><span>Team</span><select id="evTeam"><option value=""'+(tid ? '' : ' selected')+'>Select an existing team (optional)</option>'+teams.map(([k, t]) => '<option value="'+esc(k)+'"'+(k === tid ? ' selected' : '')+'>'+esc(t.name)+'</option>').join("")+'</select></label>';
   modal('<h3>'+(e ? 'Edit event' : 'Add to schedule')+'</h3><input type="hidden" id="evId" value="'+esc(e ? e.id : "")+'">'+
     '<div class="seg evKind" id="evKind">'+[["game","🏀 Game"],["practice","🏃 Practice"],["event","📌 Event"]].map(([k, l]) => '<button type="button" data-v="'+k+'" class="'+(kind === k ? 'on' : '')+'">'+l+'</button>').join("")+'</div>'+teamSel+
     '<div class="evGameF"'+(kind === "game" ? '' : ' hidden')+'><label class="fld"><span>Opponent</span><input id="evOpp" maxlength="120" value="'+esc(e ? e.opp : "")+'" placeholder="Opponent name"></label>'+
@@ -2664,7 +2692,7 @@ async function evSave(){ const v = id => ($("#"+id) || {}).value || "", on = sel
   const t = S.teams[tid], data = {kind, title:v("evTitle").trim(), opp:kind === "game" ? v("evOpp").trim() : "", home_away:kind === "game" ? (on("#evHa") || "home") : "",
     starts_at:start.toISOString(), ends_at:end ? end.toISOString() : "", arrive_min:v("evArrive") === "" ? "" : String(Math.max(0, Math.min(600, parseInt(v("evArrive"))||0))),
     location:v("evLoc").trim(), address:v("evAddr").trim(), notes:v("evNotes").trim()};
-  if (t) data.team_name = t.name || "Team";
+  data.team_name = t ? (t.name || "Team") : "";
   if (!id) P.evKind = kind, savePrefs();
   const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "", by = acctName(), btn = document.querySelector('[data-act="evSave"]'); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
   try {
@@ -3163,7 +3191,7 @@ function vLive(c){
   // ----- body: players | pad | panel
   h += '<div class="lvBody'+(lineupOpen?' lineup':'')+'"><div class="lvPlayers'+(isDual(g)?' dual':'')+'">';
   const recHTML = (()=>{ const rec = (g.ev||[]).slice(-5).reverse(), fl = rec.length ? scoreFlow(g) : {};
-    return '<div class="lvRecent"><div class="lvRhead"><b>Last 5 plays</b>'+(rec.length?'<button class="lnk" data-act="livePage" data-p="shots">See all ›</button>':'')+'</div><div class="lvRlist">'+
+    return '<div class="lvRecent"><div class="lvRhead"><b>Last plays</b>'+(rec.length?'<button class="lnk" data-act="livePage" data-p="shots">See all ›</button>':'')+'</div><div class="lvRlist">'+
       (rec.length ? rec.map((e,i)=>{ const f = fl[e.id], col = isMade(e) ? (e.side==="opp"||STAT[e.k]?.opp ? "#ff6b70" : "#22c55e") : isMiss(e) ? "#ff9a9d" : "";
         return '<button class="lvR'+(i===0?' newest':'')+'" '+(ro?'':'data-act="editPlay" data-gid="'+c.id+'" data-eid="'+e.id+'"')+'><span class="q">'+perLabel(g,e.q||1)+(e.t!=null?' '+mmss(e.t):'')+'</span><span class="d'+(hotAt(g,e).length?' hasHot':'')+'"'+(col?' style="color:'+col+'"':'')+'><span class="dt">'+esc(evDesc(g,e))+'</span>'+(()=>{ const sf = statSoFar(g,e); if (!sf) return ''; const [a,b2] = sf.split("|"); return '<span class="sf">('+esc(a)+(b2?'<span class="sfp"> · '+esc(b2)+'</span>':'')+')</span>'; })()+hotBadge(hotAt(g,e), true)+'</span>'+(f&&f.pts?'<span class="sc">'+f.us+'-'+f.them+'</span>':'')+(ro?'':'<span class="pen">✎</span>')+'</button>'; }).join("")
       : '<div class="lvREmpty">Plays you enter show up here</div>')+'</div></div>'; })();
@@ -3931,7 +3959,9 @@ function playerSeasonHTML(t, p, games, imp, mode){
 }
 
 /* ---------- PDF export ---------- */
-function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("load "+src)); document.head.appendChild(s); }); }
+const LIB_CDN = {"lib/jspdf.umd.min.js":"https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js", "lib/jspdf.plugin.autotable.min.js":"https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js", "lib/pdf-lib.min.js":"https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"};
+function loadScript1(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(new Error("load "+src)); }; document.head.appendChild(s); }); }
+async function loadScript(src){ try { await loadScript1(src); } catch(e) { if (!LIB_CDN[src]) throw e; await loadScript1(LIB_CDN[src]); } }
 async function pdfLib(){
   if (!(window.jspdf && window.jspdf.jsPDF)) await loadScript("lib/jspdf.umd.min.js");
   if (!window.jspdf.jsPDF.API.autoTable) await loadScript("lib/jspdf.plugin.autotable.min.js");
@@ -5367,7 +5397,7 @@ document.addEventListener("click", async ev => {
     case "evDelGo": evDelGo(d.id, d.v); break;
     case "rsvp": schRsvp(d.id, d.v); break;
     case "rsvpNote": { const e = (SCH.list||[]).find(x => x.id === d.id); if (e && e.mine) schRsvp(d.id, e.mine.status, ($("#rsvpNote")||{}).value || ""); break; }
-    case "evStats": { const e = (SCH.list||[]).find(x => x.id === d.id); if (!e || !S.teams[e.tid]) break; if (!gateAct("newGame", {})) break; gameForm({tid:e.tid, opp:e.opp, date:dISO(schD(e)), ha:e.home_away === "away" ? "away" : "home"}); break; }
+    case "evStats": { const e = (SCH.list||[]).find(x => x.id === d.id); if (!e) break; if (!gateAct("newGame", {})) break; gameForm({tid:S.teams[e.tid] ? e.tid : undefined, opp:e.opp, date:dISO(schD(e)), ha:e.home_away === "away" ? "away" : "home"}); break; }
     case "setTheme": P.theme = d.v === "light" ? "light" : "dark"; savePrefs(); applyTheme(); render(); break;
     case "termTog": { const o = {...(S.settings.goalTerms||{})}; o[d.k] = !termOn(d.k); S.settings.goalTerms = o; persist("settings", "goalTerms"); render(); break; }
     case "actReorder": ACT_REORDER = !ACT_REORDER; render(); break;
@@ -5621,15 +5651,22 @@ document.addEventListener("click", async ev => {
       if (!n) { toast("No tasks in this update match the plan for today or earlier"); break; }
       try { await goalSave({...g, plan}); toast("Applied "+n+" task update"+(n===1?"":"s")+" to the goal"); render(); } catch(e) { toast(e.message); } break; }
     case "thrOpen": { if (!NET_ON()) break; closeModal(); go("thread", {k:d.k}); break; }
-    case "grpNew": { if (!NET_ON()) { if (LIVE_NET) signInModal(null, null, false); break; } await inboxContacts(); grpModal(null); break; }
-    case "grpEdit": { await inboxContacts(); await groupsLoad(); const g = (INBOX.groups||[]).find(x => x.id === d.id); if (g) grpModal(g); break; }
-    case "grpAddExt": { const em = ($("#grpEm")||{}).value || "", cd = ($("#grpCd")||{}).value || ""; if (!em.trim() || !cd.trim()) { toast("Enter their email and code"); break; }
+    case "grpNew": { if (!NET_ON()) { if (LIVE_NET) signInModal(null, null, false); break; } GRPINV = []; await inboxContacts(); grpModal(null); break; }
+    case "grpEdit": { GRPINV = []; await inboxContacts(); await groupsLoad(); const g = (INBOX.groups||[]).find(x => x.id === d.id); if (g) { try { g.invites = await restApi("rpc/group_invites_out", {method:"POST", body:JSON.stringify({p_group:g.id})}) || []; } catch(e) { g.invites = []; } grpModal(g); } break; }
+    case "grpInvRm": { const k = grpKeep(), gid = (document.querySelector('[data-act="grpSave"]')||{dataset:{}}).dataset.id; GRPINV = GRPINV.filter(x => x !== d.v); grpRedraw(gid ? (INBOX.groups||[]).find(x => x.id === gid) : null, k); break; }
+    case "grpInvCopy": { try { await navigator.clipboard.writeText(GRPINV.lastText || ""); toast("Copied. Paste it in a text or email"); } catch(e) { toast("Couldn't copy. Select the text and copy it"); } break; }
+    case "grpGo": closeModal(); if (d.id) go("thread", {k:"g:"+d.id}); break;
+    case "ginvResp": { const ok = d.v === "1"; INBOX.ginv = (INBOX.ginv||[]).filter(x => x.id !== d.id); render(); try { const r = await restApi("rpc/group_invite_respond", {method:"POST", body:JSON.stringify({p_id:d.id, p_join:ok})}); if (ok) { await groupsLoad(); INBOX.contacts = null; await inboxLoad(true); toast("You joined the group"); if (r && r.group_id) go("thread", {k:"g:"+r.group_id}); } else toast("Invite declined"); } catch(e) { toast(e.message); } break; }
+    case "grpAddExt": { const em = ($("#grpEm")||{}).value || "", cd = ($("#grpCd")||{}).value || "";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.trim())) { toast("Enter their email"); break; }
+      if (!cd.trim()) { const e2 = em.trim().toLowerCase(), k = grpKeep(); if (AUTH && e2 === String(AUTH.email||"").toLowerCase()) { toast("You're already in the group"); break; } if (!GRPINV.includes(e2)) GRPINV.push(e2); grpRedraw(d.id ? (INBOX.groups||[]).find(x => x.id === d.id) : null, k); toast("Added "+e2+". They'll get an invite"); break; }
       try { const r = await restApi("rpc/contact_add", {method:"POST", body:JSON.stringify({p_email:em, p_code:cd})}); INBOX.contacts = (INBOX.contacts||[]).filter(x => x.user_id !== r.user_id).concat([r]);
         const keep = [...document.querySelectorAll(".grpChk:checked")].map(x => x.value).concat([r.user_id]), nm = ($("#grpName")||{}).value, g = d.id ? (INBOX.groups||[]).find(x => x.id === d.id) : null;
         grpModal(g); if ($("#grpName")) $("#grpName").value = nm; document.querySelectorAll(".grpChk").forEach(x => { x.checked = keep.includes(x.value); }); toast("Added "+(r.name || r.email)); } catch(e) { toast(e.message); } break; }
     case "grpSave": { const nm = (($("#grpName")||{}).value||"").trim(), add = [...document.querySelectorAll(".grpChk:checked")].map(x => x.value); if (!nm) { toast("Name the group"); break; } el.disabled = true;
-      try { if (d.id) { await restApi("rpc/group_update", {method:"POST", body:JSON.stringify({p_id:d.id, p_name:nm, p_add: add.length ? add : null, p_remove:null})}); await groupsLoad(); closeModal(); toast("Group saved"); render(); }
-        else { if (!add.length) { el.disabled = false; toast("Pick at least one person"); break; } const id = await restApi("rpc/group_create", {method:"POST", body:JSON.stringify({p_name:nm, p_members:add})}); await groupsLoad(); closeModal(); toast("Group created"); go("thread", {k:"g:"+id}); } }
+      try { if (d.id) { await restApi("rpc/group_update", {method:"POST", body:JSON.stringify({p_id:d.id, p_name:nm, p_add: add.length ? add : null, p_remove:null})}); const inv = GRPINV.slice(); if (inv.length) await restApi("rpc/group_invite", {method:"POST", body:JSON.stringify({p_group:d.id, p_emails:inv})}); GRPINV = []; await groupsLoad(); toast("Group saved"); render(); if (inv.length) grpInviteModal(nm, inv, null); else closeModal(); }
+        else { if (!add.length && !GRPINV.length) { el.disabled = false; toast("Add at least one person"); break; } const inv = GRPINV.slice(); const id = await restApi("rpc/group_create_inv", {method:"POST", body:JSON.stringify({p_name:nm, p_members:add, p_invites:inv})}); await groupsLoad(); GRPINV = []; toast("Group created");
+          if (inv.length) { go("thread", {k:"g:"+id}); grpInviteModal(nm, inv, null); } else { closeModal(); go("thread", {k:"g:"+id}); } } }
       catch(e) { el.disabled = false; toast(e.message); } break; }
     case "grpRm": { if (!confirm("Remove this person from the group?")) break; try { await restApi("rpc/group_update", {method:"POST", body:JSON.stringify({p_id:d.id, p_remove:[d.u]})}); await groupsLoad(); grpModal((INBOX.groups||[]).find(x => x.id === d.id)); render(); } catch(e) { toast(e.message); } break; }
     case "grpLeave": { if (!confirm("Leave this group? You won't get its new messages.")) break; try { await restApi("rpc/group_leave", {method:"POST", body:JSON.stringify({p_id:d.id})}); await groupsLoad(); closeModal(); go("inbox", {}, true); toast("You left the group"); } catch(e) { toast(e.message); } break; }
