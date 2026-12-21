@@ -1407,7 +1407,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.16";
+const APP_VERSION = "3.17";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -2285,6 +2285,13 @@ function evDesc(g, e){ const t = S.teams[g.teamId] || {players:[]};
   if (e.side==="opp") { const o = (g.oppPlayers||[]).find(x=>x.id===e.p); return g.opp+" #"+(o?o.num:"?")+" · "+(STAT[e.k]?.l||e.k); }
   if (!e.p) return g.opp+" · "+(STAT[e.k]?.l||"").replace("Opponent ","");
   const p = (t.players||[]).find(x=>x.id===e.p); return "#"+(p?p.num:"?")+(p&&pShort(p)?" "+pShort(p):"")+" · "+(STAT[e.k]?.l||e.k); }
+function foulNote(g, e){ // after a personal or team foul: that player's fouls and the team's fouls this quarter/half
+  if (!g || !e || e.k!=="pf") return ""; const side = e.side==="opp" ? "opp" : "us", r = gRules(g), tf = teamFouls(g, side), t = S.teams[g.teamId] || {};
+  let out = "";
+  if (e.p) { const n = (g.ev||[]).filter(x => x.k==="pf" && x.p===e.p && (x.side==="opp") === (side==="opp")).length; out += " · "+n+" foul"+(n===1?"":"s"); }
+  out += " · Team fouls: "+tf+" this "+winLabel(g, r.fPer);
+  if (tf >= r.fN) out += " · "+(side==="opp" ? (t.name||"Your team") : g.opp)+" in the bonus";
+  return out; }
 function closeModal(){ $("#modal").innerHTML = ""; }
 function modal(html){ $("#modal").innerHTML = '<div class="ov" data-act="ovclose"><div class="sheet" role="dialog">'+html+'</div></div>'; const f = $("#modal input:not([type=hidden])"); if (f && window.innerWidth>700) f.focus(); }
 function confirmBox(title, msg, okLabel, fn){
@@ -4641,6 +4648,7 @@ async function voiceHeard(text){
   if (!acts.length && text.trim().split(/\s+/).length >= 2) acts = await voiceAI(text, g);
   voicePrompt = null;
   const did = acts.map(a => voiceDo(a, c.id, text)).filter(x => x.txt);
+  did.forEach(x => { const fe = x.eid && (g.ev||[]).find(y => y.id===x.eid); if (fe && fe.k==="pf") x.txt += foulNote(g, fe); });
   voiceLog.unshift({said: text.trim(), did: did.length ? did.map(x=>x.txt).join(" · ") : "Didn't catch a stat — try “14 three made”"});
   voiceLog = voiceLog.slice(0, 4);
   const lastStat = did.filter(x => x.eid).at(-1);
@@ -5931,14 +5939,14 @@ document.addEventListener("click", async ev => {
     case "subMode": subMode = !subMode; prompt = null; sel = null; render(); break;
     case "stat": {
       if (!sel) return; const k = d.k, pid = sel;
-      if (pid.startsWith("o_")) { addEv(c.id, k, pid, {side:"opp"}); prompt = null; if (!P.keepSel) sel = null; const g0 = S.games[c.id], eo = g0.ev[g0.ev.length-1]; toast(evDesc(g0, eo)+" ✓", eo.id); render(); break; }
+      if (pid.startsWith("o_")) { addEv(c.id, k, pid, {side:"opp"}); prompt = null; if (!P.keepSel) sel = null; const g0 = S.games[c.id], eo = g0.ev[g0.ev.length-1]; toast(evDesc(g0, eo)+" ✓"+foulNote(g0, eo), eo.id); render(); break; }
       const e = addEv(c.id, k, pid);
       const s = STAT[k]; prompt = null;
       const follow = s.fg && s.pts ? {type:"ast", p:pid} : (s.fg || k==="fx") && !s.pts ? {type:"reb", p:pid} : null;
       if (s.fg && P.shots) { prompt = {type:"shot", eid:e.id, p:pid, after:follow}; }
       else if (follow && P.prompts) prompt = follow;
       if (!prompt && !P.keepSel) sel = null;
-      toast(evDesc(S.games[c.id], e)+" ✓", e.id); render(); break; }
+      toast(evDesc(S.games[c.id], e)+" ✓"+foulNote(S.games[c.id], e), e.id); render(); break; }
     case "skipShot": nextPrompt(); break;
     case "pAst": { const e = addEv(c.id, "as", d.pid); toast(evDesc(S.games[c.id], e)+" ✓", e.id); } prompt = null; if (!P.keepSel) sel = null; render(); break;
     case "pReb": { const e = addEv(c.id, "or", d.pid); toast(evDesc(S.games[c.id], e)+" ✓", e.id); prompt = null; if (!P.keepSel) sel = null; render(); break; }
@@ -6040,7 +6048,7 @@ document.addEventListener("click", async ev => {
       if (tl.left <= 0) { toast(nm+" has no timeouts left this "+winLabel(g, gRules(g).toPer)); break; }
       if (g.clockOn) stopClock(g); const e = addEv(c.id, "tmo", null, side==="opp" ? {side:"opp"} : {}); persist("games", c.id); render();
       toast("Timeout "+nm+" · "+(tl.left-1)+" left — clock stopped", e && e.id); break; }
-    case "oppFoul": { const g = S.games[c.id]; if (!g || !canEdit()) break; const e = addEv(c.id, "pf", null, {side:"opp"}); render(); toast(g.opp+" team foul · "+teamFouls(g, "opp")+" this "+winLabel(g, gRules(g).fPer), e && e.id); break; }
+    case "oppFoul": { const g = S.games[c.id]; if (!g || !canEdit()) break; const e = addEv(c.id, "pf", null, {side:"opp"}); render(); toast(g.opp+" team foul ✓"+foulNote(g, e), e && e.id); break; }
     case "finishGame": { const g = S.games[d.id]; if (!g || !canEdit()) break; closeModal(); settleClock(g); g.clockOn = false; g.clockAt = 0; g.status = "final"; persist("games", d.id); sel=null; prompt=null; go("box", {id:d.id}, true); toast("Final: "+scoreOf(g).us+"-"+scoreOf(g).them); break; }
     case "goOT": { const g = S.games[d.id]; if (!g || !canEdit()) break; closeModal(); stopClock(g); g.period = (g.period||1) + 1; g.rem = perLen(g, g.period); persist("games", d.id); render(); toast(perLabel(g, g.period)+" ready ("+mmss(g.rem)+") — tap START"); break; }
     case "endGame": confirmBox("End game?", "Final score will be saved. You can reopen it later to fix stats.", "End Game", () => {
