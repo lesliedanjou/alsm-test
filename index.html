@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Basketball Stats by AL Sports Media</title>
@@ -984,6 +984,10 @@ body.live .toast{max-width:min(92vw,520px)}
 /* 3.17 live layout: teams header, score/clock row, play area, then tools and page tabs at the bottom (left column on wide screens); nothing moves */
 html:has(body.live){overflow:hidden;overscroll-behavior:none;height:100%}
 body.live{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+/* 3.21 mobile web holds still: the live screen uses a locked height (not 100dvh, which changes as Safari's bars move) */
+body.live{height:var(--appH,100%);bottom:auto}
+body.live .lv{height:var(--appH,100dvh)}
+body.live .lvPage,body.live .lvPlays,body.live .plList,body.live .lvPanelBody,body.live .lvOver,body.live .oppGrid,body.live .lvPlayers{overscroll-behavior:contain}
 .lv .lvPlayers,.lv .lvPage,.lv .lvPlays,.lv .lvPanelBody,.lv .oppGrid{overscroll-behavior:contain}
 .lvTeams{display:flex;align-items:center;gap:6px;flex:none;height:36px}
 .lvVs{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;font-family:Oswald,Impact,sans-serif;font-size:17px;text-transform:uppercase;letter-spacing:.02em}
@@ -1008,8 +1012,10 @@ body.light .lvVs .tB{color:var(--red)}
 .lv #courtGrid,.lv #benchGrid,.lv #inactiveGrid,.lv .oppGrid,.lv .oppCourt,.lv .oppBench{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .lv .pbtn{min-width:0}
 @media (max-width:699px){ .lv .lvPad{overflow:hidden} }
-@media (max-width:699px) and (max-height:700px){ .lv .huAdd{display:none} }
+@media (max-width:699px){ .lv .huAdd{display:none} }
 @media (max-width:699px) and (max-height:600px){ .lvRecent.mob{display:none} }
+@media (max-width:699px){ .lv .lvR{height:23px;min-height:23px;padding:1px 2px;font-size:13.5px} .lv .lvRlist{height:calc(5 * 23px)} .lv .lvRhead{padding:0;font-size:11px} }
+@media (max-width:699px) and (max-height:680px){ .lv .lvRlist{height:calc(3 * 23px)} }
 </style>
 <style>[data-act="copyViewLink"]{display:none!important}</style>
 </head>
@@ -1437,7 +1443,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.18";
+const APP_VERSION = "3.21";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1457,12 +1463,37 @@ async function nameSave(nm){ nm = String(nm||"").trim().replace(/\s+/g," ").slic
   const j = await r.json().catch(() => null); if (!r.ok) throw new Error((j && (j.msg||j.message)) || ("Error "+r.status));
   AUTH.name = ((j && j.user_metadata)||{}).full_name || nm; authSave(); CONN.at = 0; return AUTH.name; }
 function nameModal(first){ modal('<h3>'+(first ? 'What should we call you?' : 'Your name')+'</h3><p class="muted small" style="margin-top:0">Shown to coaches, parents and athletes you connect with, and in chats. You can change it any time in your account.</p><label class="fld"><span>Name</span><input id="nmIn" maxlength="60" autocomplete="name" placeholder="First and last name" value="'+esc((AUTH&&AUTH.name)||"")+'"></label><div class="sheetBtns"><button class="btn" data-act="close">'+(first ? 'Later' : 'Cancel')+'</button><button class="btn red" data-act="nameSave">Save</button></div>'); setTimeout(() => { const i = $("#nmIn"); if (i) i.focus(); }, 60); }
+// 3.21: many devices and tabs can stay signed in at once. Each device keeps its own session;
+// a refresh is shared by callers in this tab, and a newer token saved by another tab is used instead of signing out.
+let AUTH_REFRESH = null;
+function authStored(){ try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) { return null; } }
 async function authToken(){
   if (!AUTH) return null;
   if (Date.now() < AUTH.exp) return AUTH.at;
-  try { authSet(await authApi("token?grant_type=refresh_token", {refresh_token:AUTH.rt})); return AUTH.at; }
-  catch(e) { if (/invalid|expired|not found|revoked/i.test(e.message)) { AUTH = null; authSave(); toast("Signed out — sign in again to keep syncing"); render(); } return null; }
+  const st = authStored(); if (st && st.rt && st.rt !== AUTH.rt && Date.now() < st.exp) { AUTH = st; return AUTH.at; }
+  if (!AUTH_REFRESH) AUTH_REFRESH = (async () => {
+    const rt = AUTH.rt;
+    try { authSet(await authApi("token?grant_type=refresh_token", {refresh_token:rt})); return AUTH.at; }
+    catch(e) {
+      const st2 = authStored(); if (st2 && st2.rt && st2.rt !== rt) { AUTH = st2; return Date.now() < st2.exp ? st2.at : null; }
+      if (/invalid|expired|not found|revoked|already used/i.test(e.message)) { AUTH = null; authSave(); toast("Signed out — sign in again to keep syncing"); render(); }
+      return null;
+    } finally { setTimeout(() => { AUTH_REFRESH = null; }, 0); }
+  })();
+  return AUTH_REFRESH;
 }
+// 3.21: lock the live screen to the window height; only re-measure when the window really changes size
+let APPH_W = 0, APPH_T = null;
+function appHSet(force){ const w = window.innerWidth, h = window.innerHeight; if (!h) return;
+  const cur = parseInt(document.documentElement.style.getPropertyValue("--appH")) || 0;
+  if (!force && w === APPH_W && Math.abs(h - cur) < 2) return; APPH_W = w; document.documentElement.style.setProperty("--appH", h+"px"); }
+window.addEventListener("resize", () => { clearTimeout(APPH_T); APPH_T = setTimeout(() => appHSet(), 200); });
+window.addEventListener("orientationchange", () => setTimeout(() => appHSet(true), 350));
+// on the live screen, a drag only scrolls a list that can scroll; it never moves the whole page
+function canScrollY(el){ for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true; if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return true; } return false; }
+document.addEventListener("touchmove", e => { if (!document.body.classList.contains("live") || e.touches.length > 1) return; if (!canScrollY(e.target) && e.cancelable) e.preventDefault(); }, {passive:false});
+window.addEventListener("scroll", () => { if (document.body.classList.contains("live") && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, {passive:true});
+window.addEventListener("storage", e => { if (e.key !== AUTH_KEY || !e.newValue) return; try { const n = JSON.parse(e.newValue); if (n && AUTH && n.uid === AUTH.uid) AUTH = n; } catch(x) {} });
 async function restApi(path, opt){ opt = opt || {}; const tok = await authToken(); if (!tok) throw new Error("Not signed in");
   const r = await fetch(LIVE_URL+"/rest/v1/"+path, {...opt, headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json", ...(opt.headers||{})}});
   const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
@@ -3567,7 +3598,14 @@ function trailHot(evs, p, side, need){ // streaks that are alive at the end of e
 function hotAt(g, e){ const ev = g.ev||[], i = ev.indexOf(e); return i<0 ? [] : trailHot(ev.slice(0, i+1), e.p, sideOf(e), e); }
 function hotNow(g, p, side){ return trailHot(g.ev||[], p, side, null); }
 function hotBadge(list, short){ if (!list || !list.length) return ""; const L = list.map(x=>short?x.s:x.l); return '<span class="hot" title="Hot streak: '+esc(list.map(x=>x.l).join(", "))+'">🔥 '+esc(L[0])+(L.length>1?'<span class="hotMore"> · '+esc(L.slice(1).join(" · "))+'</span>':'')+'</span>'; }
+function teamFoulsAt(g, e){ // that side's team fouls in this quarter/half, counting this play
+  const r = gRules(g), w = winOf(g, e.q||1, r.fPer), opp = e.side==="opp"; let n = 0;
+  for (const x of (g.ev||[])) { if (x.k==="pf" && (x.side==="opp")===opp && winOf(g, x.q||1, r.fPer)===w) n++; if (x===e) break; }
+  return n; }
 function statSoFar(g, e){ // that player's running line for this stat, as of this play
+  if (e.k==="pf") { const tf = "Team fouls "+teamFoulsAt(g, e); if (!e.p) return tf;
+    const opp = e.side==="opp"; let n = 0; for (const x of (g.ev||[])) { if (x.k==="pf" && x.p===e.p && (x.side==="opp")===opp) n++; if (x===e) break; }
+    return n+" PF|"+tf; }
   if (!e.p || STAT[e.k]?.opp) return "";
   const opp = e.side==="opp", L = []; for (const x of (g.ev||[])) { if (x.p===e.p && (x.side==="opp")===opp) L.push(x); if (x===e) break; }
   const n = ks => L.filter(x=>ks.includes(x.k)).length, pts = L.reduce((a,x)=>a+(STAT[x.k]?.pts||0),0);
@@ -5385,7 +5423,7 @@ function render(fromSnap){
   hustleSync();
   if (fromSnap && $("#modal").innerHTML && cur().v!=="live") { renderChrome(); }
   const c = cur();
-  document.body.classList.toggle("live", c.v==="live");
+  document.body.classList.toggle("live", c.v==="live"); if (c.v==="live") appHSet();
   { const vk = c.v+":"+(c.id||"")+":"+(c.pid||"")+":"+(c.gid||""); if (vk !== lastViewKey) { lastViewKey = vk; shotQ = "all"; shotMM = "all"; liveQ = "all"; playQ = 0; } }
   requestAnimationFrame(() => { const tp = document.getElementById("top"); if (tp) document.documentElement.style.setProperty("--topH", tp.offsetHeight+"px"); const bh = document.querySelector(".boxHead"); document.documentElement.style.setProperty("--boxH", (bh ? bh.offsetHeight : 0)+"px"); });
   if (c.v!=="live" && c.v!=="box" && c.v!=="player") shotEdit = null;
@@ -5918,7 +5956,7 @@ document.addEventListener("click", async ev => {
     case "nameSave": { const v = (($("#nmIn")||{}).value||"").trim(); if (!v) { toast("Enter your name"); break; } el.disabled = true;
       try { const n = await nameSave(v); closeModal(); toast("Saved — you'll show as "+n); if (typeof connLoad === "function") connLoad(); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "syncNow": await syncPush(); await syncPull(false); await acctRefresh(); render(); toast(SYNC.err ? "Sync problem: "+SYNC.err : "Synced"); break;
-    case "signOut": { closeModal(); if (!confirm("Sign out? Your stats stay on this device; they stop syncing until you sign in again.")) break; if (SHARE) shareExit(true); MEM.list = null; MG.d = null; await syncPush(); const tok = AUTH && AUTH.at; AUTH = null; authSave(); ACCT = {}; try { localStorage.removeItem("alsm-acct"); } catch(e) {} try { tok && await authApi("logout", {}, tok); } catch(e) {} render(); toast("Signed out"); break; }
+    case "signOut": { closeModal(); if (!confirm("Sign out? Your stats stay on this device; they stop syncing until you sign in again.")) break; if (SHARE) shareExit(true); MEM.list = null; MG.d = null; await syncPush(); const tok = AUTH && AUTH.at; AUTH = null; authSave(); ACCT = {}; try { localStorage.removeItem("alsm-acct"); } catch(e) {} try { tok && await authApi("logout?scope=local", {}, tok); } catch(e) {} render(); toast("Signed out"); break; }
     case "delAccount": { if (!confirm("Delete your account? Your cloud copy is deleted for good. Stats on this device stay here. Cancel a paid plan first with Manage billing.")) break;
       try { await restApi("rpc/delete_my_account", {method:"POST", body:"{}"}); AUTH = null; authSave(); render(); toast("Account deleted"); } catch(e) { toast("Couldn't delete the account: "+e.message); } break; }
     case "buy": { const pl = storePlugin(); if (!pl) { toast("Subscriptions are bought in the AL Sports Media app on iPhone or iPad"); break; } if (STORE.busy) break; STORE.busy = true; el.disabled = true;
