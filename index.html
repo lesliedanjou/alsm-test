@@ -673,6 +673,20 @@ table.box.live td.pc{color:var(--muted);font-size:.92em}
 .astRow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .astRow:hover,.astRow:active{border-color:var(--red)}
 .astRow.none{justify-content:center;color:var(--muted);font-size:16px;min-height:46px}
+.astRow.none.first{border:2px solid #facc15;color:var(--text)}
+.astRow small{font-size:.72em;font-weight:600;color:var(--muted);margin-left:6px}
+.lvOver .astList.fit{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px;overflow:hidden;margin-top:6px}
+.lvOver .astList.fit.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lvOver .astList.fit.o1{grid-template-columns:1fr}
+.lvOver .astList.fit .astRow{min-height:0;height:auto;padding:2px 8px;gap:6px;font-size:15px;border-radius:10px}
+.lvOver .astList.fit .astRow .n{min-width:0;font-size:17px}
+.lvOver .astList.fit .astRow.first{grid-column:1/-1}
+.lvOver .astList.fit.o1 .astRow{justify-content:center;font-size:18px}
+.lvOver .astList.fit.o1 .astRow .nm{text-align:center}
+.lvOver .prompt{padding:8px}
+.lvOver .prompt .astQ{font-size:15px}
+/* 3.22: the player picked for a stat gets a bright border */
+.lv .pbtn.sel{border-color:#facc15!important;box-shadow:inset 0 0 0 2px #facc15}
 .lvOver .court{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
 .lvOver .court svg{max-height:100%;width:auto;max-width:100%}
 .vcBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 16px;padding:12px 14px;border-radius:14px;border:2px solid #f5b301;background:linear-gradient(135deg,rgba(245,179,1,.16),rgba(245,179,1,.05))}.vcL{font-size:15px;font-weight:800;color:#f5b301;margin-right:4px}
@@ -1443,7 +1457,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.21";
+const APP_VERSION = "3.22";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -3737,9 +3751,13 @@ function promptHTML(g, t){
       '<text x="250" y="440" text-anchor="middle" fill="#e9dcc8" fill-opacity=".35" font-size="22" font-family="Oswald,sans-serif">3PT ZONE</text>'+
       '<text x="250" y="250" text-anchor="middle" fill="#e9dcc8" fill-opacity=".35" font-size="22" font-family="Oswald,sans-serif">2PT</text>'+
       courtLines()+'<g opacity=".35">'+shotMarks(others)+'</g></svg></div></div>'; }
-  if (prompt.type === "ast") return '<div class="prompt"><b class="astQ">Assisted by?</b><div class="astList">'+ps.map(p=>'<button class="astRow" data-act="pAst" data-pid="'+p.id+'"><span class="n">#'+esc(p.num)+'</span><span class="nm">'+esc([p.first,p.last].filter(Boolean).join(" ")||pShort(p)||"Player")+'</span></button>').join("")+'<button class="astRow none" data-act="pDone"><span class="nm">No assist</span></button></div></div>';
-  if (prompt.type === "reb") { const all = (t.players||[]).filter(p => oc.includes(p.id));
-    return '<div class="prompt"><b class="astQ">Rebound?</b><div class="astList">'+all.map(p=>'<button class="astRow" data-act="pReb" data-pid="'+p.id+'"><span class="n">#'+esc(p.num)+'</span><span class="nm">'+esc([p.first,p.last].filter(Boolean).join(" ")||pShort(p)||"Player")+'</span></button>').join("")+'<button class="astRow none" data-act="pDone"><span class="nm">'+esc(g.opp)+' / none</span></button></div></div>'; }
+  // 3.22: the "none" choice comes first (yellow border) and every name fits without scrolling
+  const pRows = (list, act, noneLbl, q) => '<div class="prompt"><b class="astQ">'+q+'</b><div class="astList fit'+(list.length > 6 ? ' c3' : '')+'"><button class="astRow none first" data-act="pDone"><span class="nm">'+noneLbl+'</span></button>'+
+    list.map(p=>'<button class="astRow" data-act="'+act+'" data-pid="'+p.id+'"><span class="n">#'+esc(p.num)+'</span><span class="nm">'+esc([p.first,p.last].filter(Boolean).join(" ")||pShort(p)||"Player")+'</span></button>').join("")+'</div></div>';
+  if (prompt.type === "ast") return pRows(ps, "pAst", "No assist", "Assisted by?");
+  if (prompt.type === "reb") return pRows((t.players||[]).filter(p => oc.includes(p.id)), "pReb", esc(g.opp)+" / none", "Rebound?");
+  if (prompt.type === "opp1") { const f = teamFouls(g, "opp");
+    return '<div class="prompt"><b class="astQ">'+esc(g.opp)+': +1</b><div class="astList fit o1"><button class="astRow none first" data-act="opp1Ft"><span class="nm">Free Throw <small>+1 point</small></span></button><button class="astRow" data-act="opp1Foul"><span class="nm">Foul <small>('+f+' team foul'+(f===1?'':'s')+')</small></span></button><button class="astRow none" data-act="pDone"><span class="nm">Cancel</span></button></div></div>'; }
   return "";
 }
 function gameSecs(g){ return (g.gsec||0) + (g.clockOn && g.clockAt ? (Date.now()-g.clockAt)/1000 : 0); }
@@ -6021,7 +6039,9 @@ document.addEventListener("click", async ev => {
     case "pAst": { const e = addEv(c.id, "as", d.pid); toast(evDesc(S.games[c.id], e)+" ✓", e.id); } prompt = null; if (!P.keepSel) sel = null; render(); break;
     case "pReb": { const e = addEv(c.id, "or", d.pid); toast(evDesc(S.games[c.id], e)+" ✓", e.id); prompt = null; if (!P.keepSel) sel = null; render(); break; }
     case "pDone": prompt = null; if (!P.keepSel) sel = null; render(); break;
-    case "opp": { const e = addEv(c.id, d.k, null); toast(evDesc(S.games[c.id], e)+" ✓", e.id); render(); break; }
+    case "opp": { if (d.k === "o1") { prompt = {type:"opp1"}; render(); break; } const e = addEv(c.id, d.k, null); toast(evDesc(S.games[c.id], e)+" ✓", e.id); render(); break; }
+    case "opp1Ft": { prompt = null; const e = addEv(c.id, "o1", null); toast(evDesc(S.games[c.id], e)+" ✓", e.id); render(); break; }
+    case "opp1Foul": { prompt = null; const g = S.games[c.id]; if (!g || !canEdit()) { render(); break; } const e = addEv(c.id, "pf", null, {side:"opp"}); render(); toast(g.opp+" team foul ✓"+foulNote(g, e), e && e.id); break; }
     case "undoEv": { const g = S.games[c.id]; if (!g) break; const e = (g.ev||[]).find(x=>x.id===d.eid); const el = $(".toast"); if (el) el.remove();
       if (!e) { toast("Already removed"); break; } g.ev = g.ev.filter(x=>x.id!==d.eid); if (prompt && (prompt.eid===d.eid)) prompt = null;
       persist("games", c.id); toast("Undone: "+evDesc(g, e)); render(); break; }
