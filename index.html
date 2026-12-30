@@ -2811,7 +2811,7 @@ function vStats(){ const live = liveGames(), teams = Object.entries(S.teams);
   let h = statusBanner();
   live.forEach(g => { const s = scoreOf(g); h += '<button class="resume" data-act="openGame" data-id="'+g.id+'"><span class="dot"></span><div class="grow"><div style="font-weight:700">Resume: '+esc(S.teams[g.teamId]?.name||"Team")+' vs '+esc(g.opp)+'</div><div class="muted small">Q'+(g.period||1)+' · '+s.us+'-'+s.them+'</div></div>'+I.chev+'</button>'; });
   h += '<div class="stGrid">'+(canEdit() ? '<button class="stBtn red" data-act="newGame"><b>'+I.plus+'</b><span>New Game</span></button>' : '')+
-    '<button class="stBtn" data-act="homeBox"><b>📋</b><span>Box Scores</span></button><button class="stBtn" data-act="root" data-v="action"><b>⚡</b><span>Action</span></button>'+
+    '<button class="stBtn" data-act="goVision"><b>🌟</b><span>Vision Board</span></button><button class="stBtn" data-act="homeBox"><b>📋</b><span>Box Scores</span></button><button class="stBtn" data-act="root" data-v="action"><b>⚡</b><span>Action</span></button>'+
     '<button class="stBtn" data-act="root" data-v="teams"><b>'+I.team+'</b><span>Teams &amp; players</span></button><button class="stBtn" data-act="homeMenu"><b>⋯</b><span>Game Menu</span></button></div>';
   if (!teams.length) h += '<div class="card empty" style="margin-top:16px"><div class="disp">Start with your team</div><p>Add a team and its roster, then start tracking games.</p>'+(canManage()?'<button class="btn red" data-act="newTeam">'+I.plus+' Create Team</button>':'')+'</div>';
   else h += '<div class="sect"><h2>Your Teams</h2><button class="btn sm ghost" data-act="root" data-v="teams">See all</button></div><div class="grid g2">'+teams.slice(0,4).map(([id,t])=>teamCard(id,t)).join("")+'</div>';
