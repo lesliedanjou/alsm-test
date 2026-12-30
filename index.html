@@ -415,7 +415,20 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .vbNoteLine{white-space:normal!important;margin-top:2px}.vbNote .vbSec{margin-top:10px}.vbSecH{font-weight:800;font-size:13px}.vbSecB{white-space:pre-wrap;font-size:14px;margin-top:2px}
 .vbGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.vbSk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}.vbSkImg{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}.vbSkImg img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;display:block;background:#15151a}.vbSkT{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vis3 button{font-size:13px}.vcBig{font-family:Oswald,Impact,sans-serif;font-size:34px;letter-spacing:.08em;text-align:center;color:#f5b301}
-.skSheet{max-width:980px!important;width:min(980px,96vw)!important}.skBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.skCol{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.skCol.on{outline:3px solid #f5b301;outline-offset:1px}.skSz{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center;cursor:pointer}.skSz i{display:block;border-radius:50%;background:var(--text)}.skSz.on{outline:2px solid #f5b301}.skSep{width:1px;height:24px;background:var(--line);margin:0 2px}.skTool.on{background:#f5b301!important;color:#111!important}.skBgSel{padding:6px 8px;border-radius:8px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.skSheet{max-width:980px!important;width:min(980px,96vw)!important}
+.ov:has(.skSheet){align-items:stretch;overscroll-behavior:none}
+.sheet.skSheet{position:fixed;inset:0;max-width:none!important;width:100vw!important;height:100vh;height:100dvh;max-height:none;border-radius:0;overflow:hidden;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(8px + var(--safe-b,0px));animation:none;overscroll-behavior:none}
+.skSheet .skWrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.skSheet h3{font-size:19px!important;margin:0!important}
+.skSheet .skBar{margin:6px 0;gap:5px}
+.skStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.skSheet #skCanvas{width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:auto}
+.skSheet .skTip{margin:4px 0 0!important;text-align:center}
+.skSheet .mLab{margin:6px 0 4px!important}
+.skSheet .visSeg ~ p:not(.skTip){display:none}
+.skSheet .sheetBtns{margin-top:8px}
+.skSheet .skWrap > *:not(.skStage){flex-shrink:0}
+@media (max-height:540px){.skSheet .skTip,.skSheet .mLab{display:none}.skSheet .skBar{margin:4px 0}.skSheet .visSeg button{padding:5px 8px;min-height:0;font-size:12px}.skSheet .sheetBtns{margin-top:6px}.skSheet .sheetBtns .btn{min-height:34px;padding:6px 14px}.skSheet .skCol{width:24px;height:24px}.skSheet .skSz{width:28px;height:28px}}.skBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.skCol{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.skCol.on{outline:3px solid #f5b301;outline-offset:1px}.skSz{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center;cursor:pointer}.skSz i{display:block;border-radius:50%;background:var(--text)}.skSz.on{outline:2px solid #f5b301}.skSep{width:1px;height:24px;background:var(--line);margin:0 2px}.skTool.on{background:#f5b301!important;color:#111!important}.skBgSel{padding:6px 8px;border-radius:8px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 #skCanvas{width:100%;aspect-ratio:3/2;border-radius:12px;touch-action:none;cursor:crosshair;display:block;border:1px solid var(--line)}
 .mGoal{border:2px solid #f5b301;border-radius:14px;padding:12px;margin:10px 0;background:rgba(245,179,1,.08)}.mPlan{border-top:1px solid var(--line);margin-top:8px}
 .mExt{border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 8px;background:var(--panel2)}.mExt .mLab{width:auto;padding:0}.mExt input{min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px}.linkBtn{background:none;border:0;padding:0;color:var(--red2,#e44);font:inherit;text-decoration:underline;cursor:pointer}
@@ -3053,7 +3066,7 @@ const SK = { item:null, strokes:[], cur:null, color:"#ffffff", size:6, eraser:fa
       '<span class="skSep"></span>'+[3,6,12,24].map(s => '<button class="skSz'+(s===this.size?' on':'')+'" data-act="skSz" data-v="'+s+'" aria-label="Pen size '+s+'"><i style="width:'+Math.max(4,s/1.5)+'px;height:'+Math.max(4,s/1.5)+'px"></i></button>').join("")+
       '<span class="skSep"></span><button class="btn sm" data-act="skPlayers">'+(this.tokens.length ? '👥 Remove players & ball' : '👥 Add players & ball')+'</button><button class="btn sm skTool" data-act="skEraser">🧽 Eraser</button><button class="btn sm" data-act="skUndo">↶ Undo</button><button class="btn sm" data-act="skClear">Clear</button>'+
       '<select id="skBg" class="skBgSel" aria-label="Background"><option value="dark"'+(this.bg==="dark"?' selected':'')+'>Dark board</option><option value="white"'+(this.bg==="white"?' selected':'')+'>Whiteboard</option><option value="full"'+(this.bg==="full"?' selected':'')+'>🏀 Full court</option><option value="half"'+(this.bg==="half"?' selected':'')+'>🏀 Half court</option>'+(this.bg==="court"?'<option value="court" selected>Half court (original)</option>':'')+'</select></div>'+
-      '<canvas id="skCanvas" width="'+this.W+'" height="'+this.H+'"></canvas><p class="muted small skTip" style="margin:6px 0 0">Drag the ⚪ white and ⚫ black players and the 🏀 ball anywhere on the court. Draw anywhere else.</p>'+vis3("vbVis", x.visibility)+
+      '<div class="skStage"><canvas id="skCanvas" width="'+this.W+'" height="'+this.H+'"></canvas></div><p class="muted small skTip" style="margin:6px 0 0">Drag the ⚪ white and ⚫ black players and the 🏀 ball anywhere on the court. Draw anywhere else.</p>'+vis3("vbVis", x.visibility)+
       '<div class="sheetBtns">'+(x.id ? '<button class="btn ghost" data-act="vbDel" data-id="'+esc(x.id)+'" style="color:var(--red2)">Delete</button>' : '')+'<button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="skSave">Save drawing</button></div></div>');
     const sh = document.querySelector("#modal .sheet"); if (sh) sh.classList.add("skSheet");
     const cv = $("#skCanvas"); this.cv = cv; this.ctx = cv.getContext("2d"); this.draw();
@@ -3099,12 +3112,12 @@ const SK = { item:null, strokes:[], cur:null, color:"#ffffff", size:6, eraser:fa
     x.lineCap = "round"; x.lineJoin = "round";
     for (const s of this.strokes) { x.strokeStyle = s.c === "erase" ? this.bgColor() : s.c; x.lineWidth = s.s; x.beginPath(); const p = s.p; x.moveTo(p[0][0], p[0][1]); if (p.length === 1) x.lineTo(p[0][0]+0.1, p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); } this.drawTokens(x); },
   tokR(){ const cw = this.cv ? this.cv.clientWidth : 0; return cw ? Math.max(24, Math.min(46, 15 * this.W / cw)) : 24; },
-  defTokens(){ const T = [], R = this.tokR(), sp = Math.max(95, 2*R + 18), sv = Math.max(110, 2*R + 18);
+  defTokens(){ const T = [], R = this.tokR(), sp = Math.max(95, 2*R + 18), sv = Math.max(110, 2*R + 18), top = Math.max(R + 4, Math.round((this.H - 50*Math.min((this.W-68)/94, (this.H-68)/50))/2));
     // half court: the two teams stacked on the two sidelines, ball on the sideline at half court
     // full court (and the dark board and whiteboard): each team along the sideline of its own half, ball in the middle
     for (let i = 0; i < 5; i++) { if (this.bg === "half") { T.push({t:"w", n:i+1, x:210, y:150+i*sv}); T.push({t:"b", n:i+1, x:this.W-210, y:150+i*sv}); }
-      else { T.push({t:"w", n:i+1, x:40+R+i*sp, y:150}); T.push({t:"b", n:i+1, x:this.W-40-R-(4-i)*sp, y:150}); } }
-    T.push(this.bg === "half" ? {t:"ball", n:0, x:210, y:this.H-Math.max(56, R+8)} : {t:"ball", n:0, x:this.W/2, y:this.H/2});
+      else { T.push({t:"w", n:i+1, x:40+R+i*sp, y:top}); T.push({t:"b", n:i+1, x:this.W-40-R-(4-i)*sp, y:top}); } }
+    T.push(this.bg === "half" ? {t:"ball", n:0, x:210, y:this.H-Math.max(56, R+8)} : {t:"ball", n:0, x:this.W/2, y:top});
     return T; },
   drawTokens(x){ const r = this.tokR(), k = r/24; for (const t of (this.tokens||[])) { const w = t.t === "w", lift = this.drag && this.drag.t === t;
       if (t.t === "ball") { const R = (lift ? 21 : 18)*k; x.save(); x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = lift ? 14 : 5; x.shadowOffsetY = lift ? 5 : 2; x.beginPath(); x.arc(t.x, t.y, R, 0, Math.PI*2); x.fillStyle = "#e8731c"; x.fill(); x.restore();
