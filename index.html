@@ -3023,7 +3023,7 @@ function vVision(c){
     '<button class="btn sm" data-act="vbShare">🔗 Share my public board</button><button class="btn sm" data-act="vbShared">👥 Shared with me</button></div></div>';
   if (VB.err) h += '<div class="banner warn">'+esc(VB.err)+'</div>';
   h += '<div class="seg vbTabs">'+[["video","🎬 Highlights",n("video")],["note","📝 Notes",n("note")],["sketch","✏️ Board",n("sketch")]].map(([k,l,c2]) => '<button class="'+(VB.tab===k?'on':'')+'" data-act="vbTab" data-v="'+k+'">'+l+(c2?' <b>'+c2+'</b>':'')+'</button>').join("")+'</div>';
-  h += '<div class="row" style="gap:8px;margin:10px 0"><button class="btn red" data-act="vbNew" data-v="'+VB.tab+'">'+({video:"＋ Add a highlight video", note:"＋ New note", sketch:"＋ New drawing"})[VB.tab]+'</button></div>';
+  h += '<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><button class="btn red" data-act="vbNew" data-v="'+VB.tab+'">'+({video:"＋ Add a highlight video", note:"＋ New note", sketch:"＋ New drawing"})[VB.tab]+'</button>'+(VB.tab === "sketch" ? '<button class="btn" data-act="vbNew" data-v="sketch" data-bg="full">🏀 Full court template</button><button class="btn" data-act="vbNew" data-v="sketch" data-bg="half">🏀 Half court template</button>' : '')+'</div>';
   h += VB.items ? vbItemsHTML(L, VB.tab, true) : '<div class="card muted small">Loading…</div>';
   return h;
 }
@@ -3045,14 +3045,14 @@ function vbModal(kind, x){ x = x || {kind, data:{}, visibility:"private"}; const
 }
 /* hand-drawing board */
 const SK = { item:null, strokes:[], cur:null, color:"#ffffff", size:6, eraser:false, bg:"dark", W:1200, H:800,
-  open(x){ this.item = x; const d = x.data || {}; this.strokes = (d.strokes||[]).map(s => ({...s})); this.bg = d.bg || "dark"; this.color = this.bg === "white" ? "#111111" : "#ffffff"; this.eraser = false;
+  open(x){ this.item = x; const d = x.data || {}; this.strokes = (d.strokes||[]).map(s => ({...s})); this.bg = d.bg || "dark"; this.color = this.bg === "dark" ? "#ffffff" : "#111111"; this.eraser = false;
     const cols = ["#ffffff","#111111","#e11d2e","#f5b301","#22c55e","#3b82f6","#a855f7"];
     modal('<div class="skWrap"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 class="grow" style="margin:0">✏️ '+(x.id ? 'Edit drawing' : 'New drawing')+'</h3>'+
       '<input id="vbTitle" maxlength="120" placeholder="Title" value="'+esc(x.title||"")+'" style="flex:1 1 160px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text)"></div>'+
       '<div class="skBar">'+cols.map(c => '<button class="skCol'+(c===this.color?' on':'')+'" data-act="skCol" data-v="'+c+'" style="background:'+c+'" aria-label="Color"></button>').join("")+
       '<span class="skSep"></span>'+[3,6,12,24].map(s => '<button class="skSz'+(s===this.size?' on':'')+'" data-act="skSz" data-v="'+s+'" aria-label="Pen size '+s+'"><i style="width:'+Math.max(4,s/1.5)+'px;height:'+Math.max(4,s/1.5)+'px"></i></button>').join("")+
       '<span class="skSep"></span><button class="btn sm skTool" data-act="skEraser">🧽 Eraser</button><button class="btn sm" data-act="skUndo">↶ Undo</button><button class="btn sm" data-act="skClear">Clear</button>'+
-      '<select id="skBg" class="skBgSel" aria-label="Background"><option value="dark"'+(this.bg==="dark"?' selected':'')+'>Dark board</option><option value="white"'+(this.bg==="white"?' selected':'')+'>Whiteboard</option><option value="court"'+(this.bg==="court"?' selected':'')+'>Half court</option></select></div>'+
+      '<select id="skBg" class="skBgSel" aria-label="Background"><option value="dark"'+(this.bg==="dark"?' selected':'')+'>Dark board</option><option value="white"'+(this.bg==="white"?' selected':'')+'>Whiteboard</option><option value="full"'+(this.bg==="full"?' selected':'')+'>🏀 Full court</option><option value="half"'+(this.bg==="half"?' selected':'')+'>🏀 Half court</option>'+(this.bg==="court"?'<option value="court" selected>Half court (original)</option>':'')+'</select></div>'+
       '<canvas id="skCanvas" width="'+this.W+'" height="'+this.H+'"></canvas>'+vis3("vbVis", x.visibility)+
       '<div class="sheetBtns">'+(x.id ? '<button class="btn ghost" data-act="vbDel" data-id="'+esc(x.id)+'" style="color:var(--red2)">Delete</button>' : '')+'<button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="skSave">Save drawing</button></div></div>');
     const sh = document.querySelector("#modal .sheet"); if (sh) sh.classList.add("skSheet");
@@ -3062,8 +3062,35 @@ const SK = { item:null, strokes:[], cur:null, color:"#ffffff", size:6, eraser:fa
     cv.addEventListener("pointerdown", e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); this.cur = {c: this.eraser ? "erase" : this.color, s: this.eraser ? this.size*3 : this.size, p:[pt(e)]}; this.strokes.push(this.cur); this.draw(); });
     cv.addEventListener("pointermove", e => { if (!this.cur) return; e.preventDefault(); const q = pt(e), l = this.cur.p[this.cur.p.length-1]; if (Math.abs(q[0]-l[0]) + Math.abs(q[1]-l[1]) < 2) return; this.cur.p.push(q); this.draw(); });
     const up = () => { this.cur = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); },
-  bgColor(){ return this.bg === "white" ? "#ffffff" : this.bg === "court" ? "#c98a4b" : "#15151a"; },
-  draw(){ const x = this.ctx, W = this.W, H = this.H; x.fillStyle = this.bgColor(); x.fillRect(0, 0, W, H);
+  bgColor(){ return this.bg === "white" ? "#ffffff" : this.bg === "court" ? "#c98a4b" : (this.bg === "full" || this.bg === "half") ? "#a8652f" : "#15151a"; },
+  court(x, full, W, H){ const m = 34, L = full ? 94 : 47; let s, ox, oy;
+    if (full) { s = Math.min((W-2*m)/94, (H-2*m)/50); ox = (W-94*s)/2; oy = (H-50*s)/2; } else { s = Math.min((W-2*m)/50, (H-2*m)/47); ox = (W-50*s)/2; oy = (H-47*s)/2; }
+    x.fillStyle = "#a8652f"; x.fillRect(0, 0, W, H);
+    x.save(); x.translate(ox, oy); x.scale(s, s); if (!full) x.transform(0, 1, 1, 0, 0, 0);
+    x.fillStyle = "#dca468"; x.fillRect(0, 0, L, 50);
+    x.strokeStyle = "rgba(120,70,30,.13)"; x.lineWidth = 1/s; for (let y = 0.75; y < 50; y += 0.75) { x.beginPath(); x.moveTo(0, y); x.lineTo(L, y); x.stroke(); }
+    const lw = 3.2/s, paint = "rgba(215,25,31,.5)";
+    const end = flip => { x.save(); if (flip) { x.translate(94, 0); x.scale(-1, 1); }
+      x.fillStyle = paint; x.fillRect(0, 19, 19, 12); x.strokeStyle = "#ffffff"; x.lineWidth = lw; x.strokeRect(0, 19, 19, 12);
+      x.beginPath(); x.arc(19, 25, 6, -Math.PI/2, Math.PI/2); x.stroke();
+      x.setLineDash([1.1, 0.9]); x.beginPath(); x.arc(19, 25, 6, Math.PI/2, Math.PI*1.5); x.stroke(); x.setLineDash([]);
+      x.beginPath(); x.moveTo(0, 5.25); x.lineTo(5.25, 5.25); x.arc(5.25, 25, 19.75, -Math.PI/2, Math.PI/2); x.lineTo(0, 44.75); x.stroke();
+      [7, 8, 11, 14].forEach(f => { x.beginPath(); x.moveTo(f, 19); x.lineTo(f, 18.3); x.moveTo(f, 31); x.lineTo(f, 31.7); x.stroke(); });
+      x.lineWidth = lw*1.7; x.beginPath(); x.moveTo(4, 22); x.lineTo(4, 28); x.stroke();
+      x.strokeStyle = "#ff6a00"; x.lineWidth = lw*1.3; x.beginPath(); x.moveTo(4, 25); x.lineTo(4.5, 25); x.stroke(); x.beginPath(); x.arc(5.25, 25, 0.75, 0, Math.PI*2); x.stroke();
+      x.restore(); };
+    end(false); if (full) end(true);
+    x.strokeStyle = "#ffffff"; x.lineWidth = lw; x.fillStyle = paint;
+    if (full) { x.beginPath(); x.arc(47, 25, 6, 0, Math.PI*2); x.fill(); x.stroke(); x.beginPath(); x.arc(47, 25, 2, 0, Math.PI*2); x.stroke(); x.beginPath(); x.moveTo(47, 0); x.lineTo(47, 50); x.stroke(); }
+    else { x.beginPath(); x.moveTo(47, 19); x.arc(47, 25, 6, -Math.PI/2, Math.PI/2, true); x.closePath(); x.fill(); x.beginPath(); x.arc(47, 25, 6, Math.PI/2, Math.PI*1.5); x.stroke(); x.beginPath(); x.arc(47, 25, 2, Math.PI/2, Math.PI*1.5); x.stroke(); }
+    x.lineWidth = lw*1.5; x.strokeRect(0, 0, L, 50); x.restore(); },
+  draw(){ const x0 = this.ctx, W = this.W, H = this.H; x0.fillStyle = this.bgColor(); x0.fillRect(0, 0, W, H);
+    if (this.bg === "full" || this.bg === "half") { this.court(x0, this.bg === "full", W, H);
+      if (!this.lay) { this.lay = document.createElement("canvas"); this.lay.width = W; this.lay.height = H; }
+      const x = this.lay.getContext("2d"); x.clearRect(0, 0, W, H); x.lineCap = "round"; x.lineJoin = "round";
+      for (const s of this.strokes) { x.globalCompositeOperation = s.c === "erase" ? "destination-out" : "source-over"; x.strokeStyle = s.c === "erase" ? "#000" : s.c; x.lineWidth = s.s; x.beginPath(); const p = s.p; x.moveTo(p[0][0], p[0][1]); if (p.length === 1) x.lineTo(p[0][0]+0.1, p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); }
+      x.globalCompositeOperation = "source-over"; x0.drawImage(this.lay, 0, 0); return; }
+    const x = x0;
     if (this.bg === "court") { x.strokeStyle = "#ffffff"; x.lineWidth = 5; x.strokeRect(20, 20, W-40, H-40); const cx = W/2; x.strokeRect(cx-160, 20, 320, 380); x.beginPath(); x.arc(cx, 400, 120, 0, Math.PI); x.stroke();
       const bx = cx, by = 90, dx = cx-120, r = Math.hypot(dx, 150); x.beginPath(); x.moveTo(120, 20); x.lineTo(120, 240); x.arc(bx, by, r, Math.atan2(150, -dx), Math.atan2(150, dx), true); x.lineTo(W-120, 20); x.stroke();
       x.beginPath(); x.arc(cx, 90, 18, 0, Math.PI*2); x.strokeStyle = "#ff6a00"; x.stroke(); x.strokeStyle = "#ffffff"; x.beginPath(); x.arc(cx, H-20, 120, Math.PI, 0); x.stroke(); }
@@ -5749,7 +5776,7 @@ document.addEventListener("click", async ev => {
     case "nickEdit": nickModal(); setTimeout(() => { const i = $("#nkIn"); if (i) i.focus(); }, 60); break;
     case "nickSave": { el.disabled = true; try { const n = await nickSave(($("#nkIn")||{}).value); closeModal(); toast(n ? "Saved. Your Home page will say Hi, "+n : "Nickname removed"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "vbTab": VB.tab = d.v; render(); break;
-    case "vbNew": vbModal(d.v); break;
+    case "vbNew": vbModal(d.v, d.bg ? {kind:d.v, title:"", data:{bg:d.bg}, visibility:"private"} : undefined); break;
     case "vbEdit": { const x = (VB.items||[]).find(y => y.id === d.id); if (x) vbModal(x.kind, x); break; }
     case "vbZoom": { const x = ((VB.view && VB.view.items) || []).find(y => y.id === d.id); if (x) modal('<h3>'+esc(x.title||"Drawing")+'</h3><img src="'+esc((x.data||{}).img||"")+'" style="width:100%;border-radius:12px"><div class="sheetBtns"><button class="btn red" data-act="close">Close</button></div>'); break; }
     case "vbSaveItem": { const v = ($("#vbVis")||{}).value || "private", g = id => (($("#"+id)||{}).value||"").trim(); let item;
