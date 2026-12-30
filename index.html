@@ -452,7 +452,7 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .lkTile span{font-size:22px;line-height:1}.lkTile b{font-size:14px;line-height:1.2}
 .lkTile:hover{border-color:var(--red)}
 .lkRes{margin-top:12px}.lkUpd{border-color:var(--red)}
-.cfRows{display:flex;flex-direction:column;gap:6px}.cfRows+.lnk{margin-top:4px}
+.cfRows{display:flex;flex-direction:column;gap:6px}.cfAddBtn{margin-top:6px;align-self:flex-start}
 .sTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .sTile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;min-width:0}
 .sTile .v{font-family:Oswald,Impact,sans-serif;font-size:22px;font-weight:600;line-height:1.1;white-space:nowrap}.sTile .k{font-size:11px;color:var(--muted);letter-spacing:.06em;margin-top:3px}.sTile .s{font-size:10.5px;color:var(--muted)}
@@ -2919,7 +2919,7 @@ function vContacts(){ const D = contactsDoc(), L = contactsAll(), lists = D.list
   return h+'<div class="list">'+rows.map(c => '<button class="item" data-act="contactView" data-id="'+esc(c.id)+'"><span class="av sm">'+esc((c.name||"?")[0].toUpperCase())+'</span><div class="grow" style="min-width:0"><div style="font-weight:700">'+(c.fav ? '<span style="color:#f5b400">★</span> ' : '')+esc(c.name)+'</div><div class="muted small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc([(c.phones||[])[0], (c.emails||[])[0], (c.lists||[]).join(", ")].filter(Boolean).join(" · ") || "No details yet")+'</div></div>'+I.chev+'</button>').join("")+'</div>'+
     (NET_ON() ? '' : '<p class="muted small">Saved on this device. Sign in to keep your contacts in your account.</p>'); }
 function contactFind(id){ return contactsDoc().list.find(c => c.id === id); }
-function cfRows(k, vals, ph, type){ return '<div class="cfRows" data-k="'+k+'">'+(vals.length ? vals : [""]).map(v => '<input class="cf_'+k+'" type="'+type+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'" autocomplete="off">').join("")+'</div><button class="lnk" data-act="cfAdd" data-k="'+k+'" data-ph="'+esc(ph)+'" data-t="'+type+'">＋ Add another</button>'; }
+function cfRows(k, vals, ph, type){ return '<div class="cfRows" data-k="'+k+'">'+(vals.length ? vals : [""]).map(v => '<input class="cf_'+k+'" type="'+type+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'" autocomplete="off">').join("")+'</div><button class="btn sm cfAddBtn" data-act="cfAdd" data-k="'+k+'" data-ph="'+esc(ph)+'" data-t="'+type+'">＋ Add another '+({phone:"phone number", email:"email", social:"social media account"}[k]||"")+'</button>'; }
 function contactEditModal(id, rel){ const c = id ? contactFind(id) : null, x = c || {name:"", code:"", phones:[], emails:[], socials:[], notes:"", lists:rel ? [rel] : []};
   modal('<h3>'+(c ? 'Edit contact' : 'New contact')+'</h3><input type="hidden" id="cfId" value="'+esc(c ? c.id : "")+'"><input type="hidden" id="cfLists" value="'+esc(JSON.stringify(x.lists||[]))+'">'+
     '<label class="fld"><span>Name *</span><input id="cfName" maxlength="80" value="'+esc(x.name)+'" placeholder="First and last name" autocomplete="off"></label>'+
