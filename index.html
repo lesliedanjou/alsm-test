@@ -3045,23 +3045,25 @@ function vbModal(kind, x){ x = x || {kind, data:{}, visibility:"private"}; const
 }
 /* hand-drawing board */
 const SK = { item:null, strokes:[], cur:null, color:"#ffffff", size:6, eraser:false, bg:"dark", W:1200, H:800,
-  open(x){ this.item = x; const d = x.data || {}; this.strokes = (d.strokes||[]).map(s => ({...s})); this.bg = d.bg || "dark"; this.color = this.bg === "dark" ? "#ffffff" : "#111111"; this.eraser = false;
+  open(x){ this.item = x; const d = x.data || {}; this.strokes = (d.strokes||[]).map(s => ({...s})); this.bg = d.bg || "dark"; this.tokens = (d.tokens||[]).map(t => ({...t})); if (!d.tokens && !x.id && (this.bg === "full" || this.bg === "half")) this.tokens = this.defTokens(); this.drag = null; this.color = this.bg === "dark" ? "#ffffff" : "#111111"; this.eraser = false;
     const cols = ["#ffffff","#111111","#e11d2e","#f5b301","#22c55e","#3b82f6","#a855f7"];
     modal('<div class="skWrap"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 class="grow" style="margin:0">✏️ '+(x.id ? 'Edit drawing' : 'New drawing')+'</h3>'+
       '<input id="vbTitle" maxlength="120" placeholder="Title" value="'+esc(x.title||"")+'" style="flex:1 1 160px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text)"></div>'+
       '<div class="skBar">'+cols.map(c => '<button class="skCol'+(c===this.color?' on':'')+'" data-act="skCol" data-v="'+c+'" style="background:'+c+'" aria-label="Color"></button>').join("")+
       '<span class="skSep"></span>'+[3,6,12,24].map(s => '<button class="skSz'+(s===this.size?' on':'')+'" data-act="skSz" data-v="'+s+'" aria-label="Pen size '+s+'"><i style="width:'+Math.max(4,s/1.5)+'px;height:'+Math.max(4,s/1.5)+'px"></i></button>').join("")+
-      '<span class="skSep"></span><button class="btn sm skTool" data-act="skEraser">🧽 Eraser</button><button class="btn sm" data-act="skUndo">↶ Undo</button><button class="btn sm" data-act="skClear">Clear</button>'+
+      '<span class="skSep"></span><button class="btn sm" data-act="skPlayers">'+(this.tokens.length ? '👥 Remove players & ball' : '👥 Add players & ball')+'</button><button class="btn sm skTool" data-act="skEraser">🧽 Eraser</button><button class="btn sm" data-act="skUndo">↶ Undo</button><button class="btn sm" data-act="skClear">Clear</button>'+
       '<select id="skBg" class="skBgSel" aria-label="Background"><option value="dark"'+(this.bg==="dark"?' selected':'')+'>Dark board</option><option value="white"'+(this.bg==="white"?' selected':'')+'>Whiteboard</option><option value="full"'+(this.bg==="full"?' selected':'')+'>🏀 Full court</option><option value="half"'+(this.bg==="half"?' selected':'')+'>🏀 Half court</option>'+(this.bg==="court"?'<option value="court" selected>Half court (original)</option>':'')+'</select></div>'+
-      '<canvas id="skCanvas" width="'+this.W+'" height="'+this.H+'"></canvas>'+vis3("vbVis", x.visibility)+
+      '<canvas id="skCanvas" width="'+this.W+'" height="'+this.H+'"></canvas><p class="muted small skTip" style="margin:6px 0 0">Drag the ⚪ white and ⚫ black players and the 🏀 ball anywhere on the court. Draw anywhere else.</p>'+vis3("vbVis", x.visibility)+
       '<div class="sheetBtns">'+(x.id ? '<button class="btn ghost" data-act="vbDel" data-id="'+esc(x.id)+'" style="color:var(--red2)">Delete</button>' : '')+'<button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="skSave">Save drawing</button></div></div>');
     const sh = document.querySelector("#modal .sheet"); if (sh) sh.classList.add("skSheet");
     const cv = $("#skCanvas"); this.cv = cv; this.ctx = cv.getContext("2d"); this.draw();
     $("#skBg").addEventListener("change", e => { this.bg = e.target.value; this.draw(); });
     const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * this.W), Math.round((e.clientY - r.top) / r.height * this.H)]; };
-    cv.addEventListener("pointerdown", e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); this.cur = {c: this.eraser ? "erase" : this.color, s: this.eraser ? this.size*3 : this.size, p:[pt(e)]}; this.strokes.push(this.cur); this.draw(); });
-    cv.addEventListener("pointermove", e => { if (!this.cur) return; e.preventDefault(); const q = pt(e), l = this.cur.p[this.cur.p.length-1]; if (Math.abs(q[0]-l[0]) + Math.abs(q[1]-l[1]) < 2) return; this.cur.p.push(q); this.draw(); });
-    const up = () => { this.cur = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); },
+    cv.addEventListener("pointerdown", e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const q0 = pt(e), hit = this.eraser ? null : [...this.tokens].reverse().find(t => Math.hypot(t.x - q0[0], t.y - q0[1]) <= 34);
+      if (hit) { this.drag = {t:hit, dx:hit.x - q0[0], dy:hit.y - q0[1]}; this.tokens = this.tokens.filter(t => t !== hit).concat([hit]); cv.style.cursor = "grabbing"; this.draw(); return; }
+      this.cur = {c: this.eraser ? "erase" : this.color, s: this.eraser ? this.size*3 : this.size, p:[pt(e)]}; this.strokes.push(this.cur); this.draw(); });
+    cv.addEventListener("pointermove", e => { if (this.drag) { e.preventDefault(); const q = pt(e), D = this.drag; D.t.x = Math.max(26, Math.min(this.W-26, q[0] + D.dx)); D.t.y = Math.max(26, Math.min(this.H-26, q[1] + D.dy)); this.draw(); return; } if (!this.cur) return; e.preventDefault(); const q = pt(e), l = this.cur.p[this.cur.p.length-1]; if (Math.abs(q[0]-l[0]) + Math.abs(q[1]-l[1]) < 2) return; this.cur.p.push(q); this.draw(); });
+    const up = () => { this.cur = null; if (this.drag) { this.drag = null; cv.style.cursor = ""; } }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); },
   bgColor(){ return this.bg === "white" ? "#ffffff" : this.bg === "court" ? "#c98a4b" : (this.bg === "full" || this.bg === "half") ? "#a8652f" : "#15151a"; },
   court(x, full, W, H){ const m = 34, L = full ? 94 : 47; let s, ox, oy;
     if (full) { s = Math.min((W-2*m)/94, (H-2*m)/50); ox = (W-94*s)/2; oy = (H-50*s)/2; } else { s = Math.min((W-2*m)/50, (H-2*m)/47); ox = (W-50*s)/2; oy = (H-47*s)/2; }
@@ -3089,13 +3091,27 @@ const SK = { item:null, strokes:[], cur:null, color:"#ffffff", size:6, eraser:fa
       if (!this.lay) { this.lay = document.createElement("canvas"); this.lay.width = W; this.lay.height = H; }
       const x = this.lay.getContext("2d"); x.clearRect(0, 0, W, H); x.lineCap = "round"; x.lineJoin = "round";
       for (const s of this.strokes) { x.globalCompositeOperation = s.c === "erase" ? "destination-out" : "source-over"; x.strokeStyle = s.c === "erase" ? "#000" : s.c; x.lineWidth = s.s; x.beginPath(); const p = s.p; x.moveTo(p[0][0], p[0][1]); if (p.length === 1) x.lineTo(p[0][0]+0.1, p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); }
-      x.globalCompositeOperation = "source-over"; x0.drawImage(this.lay, 0, 0); return; }
+      x.globalCompositeOperation = "source-over"; x0.drawImage(this.lay, 0, 0); this.drawTokens(x0); return; }
     const x = x0;
     if (this.bg === "court") { x.strokeStyle = "#ffffff"; x.lineWidth = 5; x.strokeRect(20, 20, W-40, H-40); const cx = W/2; x.strokeRect(cx-160, 20, 320, 380); x.beginPath(); x.arc(cx, 400, 120, 0, Math.PI); x.stroke();
       const bx = cx, by = 90, dx = cx-120, r = Math.hypot(dx, 150); x.beginPath(); x.moveTo(120, 20); x.lineTo(120, 240); x.arc(bx, by, r, Math.atan2(150, -dx), Math.atan2(150, dx), true); x.lineTo(W-120, 20); x.stroke();
       x.beginPath(); x.arc(cx, 90, 18, 0, Math.PI*2); x.strokeStyle = "#ff6a00"; x.stroke(); x.strokeStyle = "#ffffff"; x.beginPath(); x.arc(cx, H-20, 120, Math.PI, 0); x.stroke(); }
     x.lineCap = "round"; x.lineJoin = "round";
-    for (const s of this.strokes) { x.strokeStyle = s.c === "erase" ? this.bgColor() : s.c; x.lineWidth = s.s; x.beginPath(); const p = s.p; x.moveTo(p[0][0], p[0][1]); if (p.length === 1) x.lineTo(p[0][0]+0.1, p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); } },
+    for (const s of this.strokes) { x.strokeStyle = s.c === "erase" ? this.bgColor() : s.c; x.lineWidth = s.s; x.beginPath(); const p = s.p; x.moveTo(p[0][0], p[0][1]); if (p.length === 1) x.lineTo(p[0][0]+0.1, p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); } this.drawTokens(x); },
+  defTokens(){ const T = [];
+    for (let i = 0; i < 5; i++) { if (this.bg === "half") { T.push({t:"w", n:i+1, x:105, y:150+i*125}); T.push({t:"b", n:i+1, x:this.W-105, y:150+i*125}); }
+      else { T.push({t:"w", n:i+1, x:360+i*120, y:50}); T.push({t:"b", n:i+1, x:360+i*120, y:this.H-50}); } }
+    T.push({t:"ball", n:0, x:this.W/2, y:this.bg === "half" ? this.H-150 : this.H/2});
+    return T; },
+  drawTokens(x){ for (const t of (this.tokens||[])) { const w = t.t === "w", r = 24, lift = this.drag && this.drag.t === t;
+      if (t.t === "ball") { const R = lift ? 21 : 18; x.save(); x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = lift ? 14 : 5; x.shadowOffsetY = lift ? 5 : 2; x.beginPath(); x.arc(t.x, t.y, R, 0, Math.PI*2); x.fillStyle = "#e8731c"; x.fill(); x.restore();
+        x.save(); x.beginPath(); x.arc(t.x, t.y, R, 0, Math.PI*2); x.clip(); x.strokeStyle = "#1a1a1a"; x.lineWidth = 2.2; x.beginPath(); x.moveTo(t.x-R, t.y); x.lineTo(t.x+R, t.y); x.moveTo(t.x, t.y-R); x.lineTo(t.x, t.y+R); x.stroke();
+        x.beginPath(); x.arc(t.x-R*1.35, t.y, R*1.05, -Math.PI/3, Math.PI/3); x.stroke(); x.beginPath(); x.arc(t.x+R*1.35, t.y, R*1.05, Math.PI*2/3, Math.PI*4/3); x.stroke(); x.restore();
+        x.lineWidth = 2; x.strokeStyle = "#1a1a1a"; x.beginPath(); x.arc(t.x, t.y, R, 0, Math.PI*2); x.stroke(); continue; }
+      x.save(); x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = lift ? 16 : 6; x.shadowOffsetY = lift ? 6 : 2;
+      x.beginPath(); x.arc(t.x, t.y, lift ? r+3 : r, 0, Math.PI*2); x.fillStyle = w ? "#ffffff" : "#111111"; x.fill(); x.restore();
+      x.lineWidth = 3; x.strokeStyle = w ? "#111111" : "#ffffff"; x.beginPath(); x.arc(t.x, t.y, lift ? r+3 : r, 0, Math.PI*2); x.stroke();
+      x.fillStyle = w ? "#111111" : "#ffffff"; x.font = "800 24px Inter, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(t.n), t.x, t.y + 1); } },
   png(){ const c = document.createElement("canvas"); c.width = 600; c.height = 400; c.getContext("2d").drawImage(this.cv, 0, 0, 600, 400); return c.toDataURL("image/jpeg", 0.85); }
 };
 async function vbShareModal(){ try { const code = VB.code || (VB.code = await restApi("rpc/vision_share_code", {method:"POST", body:JSON.stringify({p_name: acctName() ? acctName()+"'s Vision Board" : null})}));
@@ -5788,10 +5804,11 @@ document.addEventListener("click", async ev => {
     case "skSz": SK.size = +d.v; document.querySelectorAll(".skSz").forEach(b => b.classList.toggle("on", b === el)); break;
     case "skEraser": SK.eraser = !SK.eraser; el.classList.toggle("on", SK.eraser); break;
     case "skUndo": SK.strokes.pop(); SK.draw(); break;
+    case "skPlayers": { if (SK.tokens.length) { SK.tokens = []; el.textContent = "👥 Add players & ball"; } else { SK.tokens = SK.defTokens(); el.textContent = "👥 Remove players & ball"; } SK.draw(); break; }
     case "skClear": if (SK.strokes.length && confirm("Clear the whole board?")) { SK.strokes = []; SK.draw(); } break;
     case "skSave": { const v = ($("#vbVis")||{}).value || "private", title = (($("#vbTitle")||{}).value||"").trim() || ("Drawing · "+new Date().toLocaleDateString([], {month:"short", day:"numeric"}));
-      if (!SK.strokes.length) { toast("Draw something first"); break; }
-      const item = {kind:"sketch", title, visibility:v, data:{img:SK.png(), bg:SK.bg, strokes:SK.strokes.map(s => ({c:s.c, s:s.s, p:s.p}))}}; if (SK.item && SK.item.id) item.id = SK.item.id;
+      if (!SK.strokes.length && !(SK.tokens||[]).length) { toast("Draw something first"); break; }
+      const item = {kind:"sketch", title, visibility:v, data:{img:SK.png(), bg:SK.bg, tokens:(SK.tokens||[]).map(t => ({t:t.t, n:t.n, x:Math.round(t.x), y:Math.round(t.y)})), strokes:SK.strokes.map(s => ({c:s.c, s:s.s, p:s.p}))}}; if (SK.item && SK.item.id) item.id = SK.item.id;
       if (JSON.stringify(item.data).length > 1900000) item.data.strokes = [];
       el.disabled = true; try { await vbSave(item); closeModal(); VB.tab = "sketch"; toast("Drawing saved · "+VIS[v][0]+" "+VIS[v][1]); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "vbShare": vbShareModal(); break;
