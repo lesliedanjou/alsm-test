@@ -2875,7 +2875,7 @@ function linkModal(){ if (FOLLOW) { toast("Leave the team you're following first
     '<div class="lkHead">Games</div><div class="lkGrid">'+k("game")+'</div>'+
     '<div class="lkHead">People</div><div class="lkGrid">'+p("player","🏃","Player")+p("coach","📋","Coach")+p("family","🏠","Family")+p("friend","🤝","Friend")+'</div>'+
     '<div class="lkHead">Teams and schedules</div><div class="lkGrid">'+k("team")+k("schedule")+k("event")+'</div>'+
-    '<div class="lkHead">Contacts</div><div class="lkGrid"><button class="lkTile" data-act="contactsGo"><span>📇</span><b>View contacts'+(nc ? ' ('+nc+')' : '')+'</b></button><button class="lkTile" data-act="contactEdit"><span>＋</span><b>Add a contact</b></button></div>'+
+    '<div class="lkHead">Contacts</div><div class="lkGrid"><button class="lkTile" data-act="contactsGo"><span>📇</span><b>View contacts'+(nc ? ' ('+nc+')' : '')+'</b></button><button class="lkTile" data-act="contactEdit"><span>＋</span><b>Add a contact</b></button><button class="lkTile" data-act="ctImport"><span>📱</span><b>Add from my phone</b></button></div>'+
     (L.length ? '<div class="lkHead">Added to your app'+(n ? ' <span class="pill l">'+n+' update'+(n>1?'s':'')+'</span>' : '')+'</div><div class="list">'+L.map(([id, t]) => '<div class="item" style="cursor:default"><span class="shIco">'+(LINK_KINDS[t.linked.kind]||LINK_KINDS.team)[0]+'</span><div class="grow"><div style="font-weight:700">'+esc(t.linked.name||t.name||"Linked")+'</div><div class="muted small">Code '+esc(t.linked.code)+' · updated '+esc(new Date(t.linked.at||Date.now()).toLocaleDateString())+'</div></div>'+(LINKUPD[t.linked.code] ? '<button class="btn sm red" data-act="linkUpdate" data-v="'+esc(t.linked.code)+'">Update</button>' : '<button class="btn sm ghost" data-act="linkRemove" data-id="'+esc(id)+'">Remove</button>')+'</div>').join("")+'</div><div class="sheetBtns" style="justify-content:flex-start"><button class="btn sm" data-act="linkCheckNow">Check for updates</button></div>' : '')+
     '<div class="sheetBtns"><button class="btn" data-act="close">Close</button></div>'); }
 function linkKindModal(kind, snap, code){ const K = LINK_KINDS[kind] || LINK_KINDS.game;
@@ -2925,16 +2925,16 @@ function socialUrl(s){ s = String(s||"").trim(); if (/^https?:\/\//i.test(s)) re
 function vContacts(){ const D = contactsDoc(), L = contactsAll(), lists = D.lists;
   let rows = L.filter(c => CT.f === "all" ? true : CT.f === "fav" ? c.fav : (c.lists||[]).includes(CT.f));
   if (CT.q) { const q = CT.q.toLowerCase(); rows = rows.filter(c => [c.name, c.code, c.notes, ...(c.phones||[]), ...(c.emails||[]), ...(c.socials||[]), ...(c.lists||[])].join(" ").toLowerCase().includes(q)); }
-  let h = '<div class="row" style="gap:8px;margin-bottom:10px"><input id="ctQ" placeholder="Search contacts" value="'+esc(CT.q)+'" style="flex:1" autocomplete="off"><button class="btn red sm" data-act="contactEdit">＋ Add</button></div>'+
+  let h = '<div class="row" style="gap:8px;margin-bottom:10px"><input id="ctQ" placeholder="Search contacts" value="'+esc(CT.q)+'" style="flex:1;min-width:0" autocomplete="off"><button class="btn sm" data-act="ctImport">📱 From phone</button><button class="btn red sm" data-act="contactEdit">＋ Add</button></div>'+
     '<div class="chks" style="margin-bottom:10px"><button class="chk sm'+(CT.f==="all"?" on":"")+'" data-act="ctFilter" data-v="all">All ('+L.length+')</button><button class="chk sm'+(CT.f==="fav"?" on":"")+'" data-act="ctFilter" data-v="fav">★ Favorites</button>'+lists.map(l => '<button class="chk sm'+(CT.f===l?" on":"")+'" data-act="ctFilter" data-v="'+esc(l)+'">'+esc(l)+'</button>').join("")+'</div>';
-  if (!L.length) return h+'<div class="card evEmpty"><div class="disp" style="font-size:18px">No contacts yet</div><p class="muted small">Add players, coaches, family and friends with their phone numbers, emails, social media, link codes and notes. Contacts are saved '+(NET_ON() ? 'to your account and show on all your devices' : 'on this device; sign in to keep them in your account')+'.</p><button class="btn red" data-act="contactEdit">＋ Add a contact</button></div>';
+  if (!L.length) return h+'<div class="card evEmpty"><div class="disp" style="font-size:18px">No contacts yet</div><p class="muted small">Add players, coaches, family and friends with their phone numbers, emails, social media, link codes and notes. Contacts are saved '+(NET_ON() ? 'to your account and show on all your devices' : 'on this device; sign in to keep them in your account')+'.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn red" data-act="contactEdit">＋ Add a contact</button><button class="btn" data-act="ctImport">📱 Add from my phone</button></div></div>';
   if (!rows.length) return h+'<div class="card muted small">No contacts match.</div>';
   return h+'<div class="list">'+rows.map(c => '<button class="item" data-act="contactView" data-id="'+esc(c.id)+'"><span class="av sm">'+esc((c.name||"?")[0].toUpperCase())+'</span><div class="grow" style="min-width:0"><div style="font-weight:700">'+(c.fav ? '<span style="color:#f5b400">★</span> ' : '')+esc(c.name)+'</div><div class="muted small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc([(c.phones||[])[0], (c.emails||[])[0], (c.lists||[]).join(", ")].filter(Boolean).join(" · ") || "No details yet")+'</div></div>'+I.chev+'</button>').join("")+'</div>'+
     (NET_ON() ? '' : '<p class="muted small">Saved on this device. Sign in to keep your contacts in your account.</p>'); }
 function contactFind(id){ return contactsDoc().list.find(c => c.id === id); }
 function cfRows(k, vals, ph, type){ return '<div class="cfRows" data-k="'+k+'">'+(vals.length ? vals : [""]).map(v => '<input class="cf_'+k+'" type="'+type+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'" autocomplete="off">').join("")+'</div><button class="btn sm cfAddBtn" data-act="cfAdd" data-k="'+k+'" data-ph="'+esc(ph)+'" data-t="'+type+'">＋ Add another '+({phone:"phone number", email:"email", social:"social media account"}[k]||"")+'</button>'; }
 function contactEditModal(id, rel){ const c = id ? contactFind(id) : null, x = c || {name:"", code:"", phones:[], emails:[], socials:[], notes:"", lists:rel ? [rel] : []};
-  modal('<h3>'+(c ? 'Edit contact' : 'New contact')+'</h3><input type="hidden" id="cfId" value="'+esc(c ? c.id : "")+'"><input type="hidden" id="cfLists" value="'+esc(JSON.stringify(x.lists||[]))+'">'+
+  modal('<h3>'+(c ? 'Edit contact' : 'New contact')+'</h3>'+(c ? '' : '<button class="btn sm" data-act="ctImport" style="margin:-6px 0 12px">📱 Add from my phone instead</button>')+'<input type="hidden" id="cfId" value="'+esc(c ? c.id : "")+'"><input type="hidden" id="cfLists" value="'+esc(JSON.stringify(x.lists||[]))+'">'+
     '<label class="fld"><span>Name *</span><input id="cfName" maxlength="80" value="'+esc(x.name)+'" placeholder="First and last name" autocomplete="off"></label>'+
     '<label class="fld"><span>Link code <i class="muted small" style="font-style:normal">(optional)</i></span><input id="cfCode" maxlength="12" value="'+esc(x.code||"")+'" placeholder="Their user, invite or follow code" style="text-transform:uppercase" autocomplete="off"></label>'+
     '<div class="fld"><span>Phone numbers <i class="muted small" style="font-style:normal">(optional)</i></span>'+cfRows("phone", x.phones||[], "(555) 123-4567", "tel")+'</div>'+
@@ -2956,6 +2956,54 @@ function contactListsModal(id){ const c = contactFind(id); if (!c) return; const
     '<div class="row" style="gap:8px;margin-top:10px"><input id="ctNewList" maxlength="40" placeholder="New list or group name" style="flex:1"><button class="btn red sm" data-act="contactListNew" data-id="'+esc(c.id)+'">Add</button></div>'+
     '<div class="sheetBtns"><button class="btn" data-act="contactView" data-id="'+esc(c.id)+'">Done</button></div>'); }
 function contactText(c){ return [c.name, ...(c.phones||[]).map(p => "Phone: "+p), ...(c.emails||[]).map(e => "Email: "+e), ...(c.socials||[]).map(s => "Social: "+s), c.code ? "Link code: "+c.code : "", c.notes ? "Notes: "+c.notes : ""].filter(Boolean).join("\n"); }
+
+/* ----- 3.23: add contacts from the phone's contact list ----- */
+// iPhone/Android app: the Contacts plugin (asks permission, then lists the phone's contacts to pick from).
+// Website on Android Chrome: the browser's contact picker. Everywhere: import a contact file (.vcf).
+let CT_IMP = null;
+function phoneContactsNative(){ const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Contacts ? C.Plugins.Contacts : null; }
+function phoneContactsWeb(){ return !!(navigator.contacts && navigator.contacts.select && window.ContactsManager); }
+function vcfParse(text){ const out = []; const lines = String(text||"").replace(/\r\n/g, "\n").replace(/\n[ \t]/g, "").split("\n"); let c = null;
+  const un = v => v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1").trim();
+  for (const raw of lines) { const i = raw.indexOf(":"); if (i < 0) continue; const key = raw.slice(0, i).toUpperCase(), val = raw.slice(i+1), k = key.split(";")[0].replace(/^ITEM\d+\./, "");
+    if (k === "BEGIN" && /VCARD/i.test(val)) c = {name:"", phones:[], emails:[], socials:[], notes:""};
+    else if (k === "END" && c) { if (!c.name) c.name = c._n || c.emails[0] || c.phones[0] || ""; delete c._n; if (c.name) out.push(c); c = null; }
+    else if (!c) continue;
+    else if (k === "FN") c.name = un(val);
+    else if (k === "N") { const p = val.split(";").map(un); c._n = [p[1], p[2], p[0]].filter(Boolean).join(" "); }
+    else if (k === "TEL") { const v = un(val).replace(/^tel:/i, ""); if (v) c.phones.push(v); }
+    else if (k === "EMAIL") { const v = un(val); if (v) c.emails.push(v); }
+    else if (k === "NOTE") c.notes = un(val);
+    else if (k === "URL" || k === "X-SOCIALPROFILE") { const t = (key.match(/TYPE=([^;:]+)/i)||[])[1]; const v = un(val).replace(/^x-apple:/i, ""); if (v) c.socials.push(t && !/^(home|work|other|pref)$/i.test(t) ? t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()+": "+v : v); } }
+  return out; }
+function contactDupe(x){ const D = contactsDoc(), dig = s => String(s||"").replace(/\D/g, "").slice(-10), ph = (x.phones||[]).map(dig).filter(Boolean), em = (x.emails||[]).map(e => e.toLowerCase());
+  return D.list.some(c => (c.name||"").toLowerCase() === (x.name||"").toLowerCase() && (!ph.length && !em.length || (c.phones||[]).some(p => ph.includes(dig(p))) || (c.emails||[]).some(e => em.includes(e.toLowerCase())))); }
+function contactsImportModal(){ const nat = phoneContactsNative(), web = phoneContactsWeb();
+  modal('<h3>📱 Add from your phone</h3><p class="muted small" style="margin-top:0">Pick people from your phone\'s contacts. Only the ones you choose are added, with their name, phone numbers and emails.</p>'+
+    (nat || web ? '<button class="item" data-act="ctImpPhone" style="width:100%"><span class="shIco">📱</span><div class="grow"><div style="font-weight:700">Choose from my phone contacts</div><div class="muted small">'+(nat ? 'Your phone asks for permission the first time' : 'Opens your phone\'s contact picker')+'</div></div>'+I.chev+'</button>' : '')+
+    '<button class="item" data-act="ctImpFile" style="width:100%"><span class="shIco">📄</span><div class="grow"><div style="font-weight:700">Import a contact file (.vcf)</div><div class="muted small">One contact or many in a vCard file</div></div>'+I.chev+'</button>'+
+    (nat || web ? '' : '<div class="card small" style="margin-top:10px"><b>How to get a contact file</b><div class="muted">iPhone: open Contacts, pick a person, tap <b>Share Contact</b>, then <b>Save to Files</b> (or AirDrop/email it to yourself). For many at once, use iCloud.com Contacts → Export vCard.<br>Android or Google: contacts.google.com → Export → vCard.</div></div>')+
+    '<div class="sheetBtns"><button class="btn" data-act="contactsGoBack">Back</button></div>'); }
+function contactsImportReview(list){ CT_IMP = {list:list.map((x, i) => ({...x, i, on:!contactDupe(x), dup:contactDupe(x)})), q:""}; contactsImportRender(); }
+function contactsImportRender(){ const R = CT_IMP; if (!R) return; const q = R.q.toLowerCase(), rows = R.list.filter(x => !q || [x.name, ...(x.phones||[]), ...(x.emails||[])].join(" ").toLowerCase().includes(q)), n = R.list.filter(x => x.on).length;
+  modal('<h3>Add '+(R.list.length === 1 ? 'this contact' : 'contacts')+'</h3>'+(R.list.length > 12 ? '<input id="ctImpQ" placeholder="Search" value="'+esc(R.q)+'" style="width:100%;margin-bottom:8px" autocomplete="off">' : '')+
+    (R.list.length > 1 ? '<div class="row" style="gap:8px;margin-bottom:6px"><button class="lnk" data-act="ctImpAll" data-v="1">Select all</button><button class="lnk" data-act="ctImpAll" data-v="0">Select none</button></div>' : '')+
+    '<div class="list" style="max-height:52vh;overflow:auto">'+(rows.length ? rows.map(x => '<button class="item" data-act="ctImpTog" data-i="'+x.i+'"><span class="shIco">'+(x.on ? '☑️' : '⬜')+'</span><div class="grow" style="min-width:0"><div style="font-weight:700">'+esc(x.name)+'</div><div class="muted small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc([(x.phones||[])[0], (x.emails||[])[0]].filter(Boolean).join(" · ") || "No phone or email")+(x.dup ? ' · already in your contacts' : '')+'</div></div></button>').join("") : '<div class="muted small" style="padding:8px 0">No contacts match.</div>')+'</div>'+
+    '<div class="sheetBtns"><button class="btn" data-act="ctImpCancel">Cancel</button><button class="btn red" data-act="ctImpSave"'+(n ? '' : ' disabled')+'>Add '+n+' contact'+(n === 1 ? '' : 's')+'</button></div>'); }
+async function contactsFromPhone(){ const nat = phoneContactsNative();
+  try { if (nat) { const perm = nat.requestPermissions ? await nat.requestPermissions() : null; if (perm && perm.contacts && perm.contacts !== "granted") { toast("Allow Contacts for Basketball Stats in your phone's Settings to add from your phone"); return; }
+      const r = await nat.getContacts({projection:{name:true, phones:true, emails:true, note:true, urls:true}});
+      const L = ((r && r.contacts) || []).map(c => ({name:((c.name && (c.name.display || [c.name.given, c.name.family].filter(Boolean).join(" "))) || "").trim(), phones:(c.phones||[]).map(p => p.number).filter(Boolean), emails:(c.emails||[]).map(e => e.address).filter(Boolean), socials:(c.urls||[]).map(u => u.url || u).filter(x => typeof x === "string"), notes:c.note || ""})).filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name));
+      if (!L.length) { toast("No contacts found on this phone"); return; } contactsImportReview(L); return; }
+    const sel = await navigator.contacts.select(["name", "email", "tel"], {multiple:true}); if (!sel || !sel.length) return;
+    contactsImportReview(sel.map(c => ({name:((c.name||[])[0] || (c.email||[])[0] || (c.tel||[])[0] || "").trim(), phones:(c.tel||[]).filter(Boolean), emails:(c.email||[]).filter(Boolean), socials:[], notes:""})).filter(x => x.name)); }
+  catch(e) { toast("Couldn't open your contacts: "+(e.message || e)); } }
+function contactsFromFile(){ const f = document.createElement("input"); f.type = "file"; f.accept = ".vcf,.vcard,text/vcard,text/x-vcard"; f.multiple = true;
+  f.onchange = async () => { let L = []; for (const file of f.files) { try { L = L.concat(vcfParse(await file.text())); } catch(e) {} }
+    if (!L.length) { toast("No contacts found in that file. Use a .vcf (vCard) file."); return; } contactsImportReview(L); };
+  f.click(); }
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "ctImpQ" && CT_IMP) { CT_IMP.q = ev.target.value; const pos = ev.target.selectionStart; contactsImportRender(); const i = $("#ctImpQ"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch(e) {} } } });
+
 function nickModal(){ modal('<h3>Your nickname</h3><p class="muted small" style="margin-top:0">Your nickname appears on your Home page. Your name appears in chats and when someone looks you up.</p><label class="fld"><span>Nickname</span><input id="nkIn" maxlength="30" placeholder="e.g. Coach D" value="'+esc((AUTH&&AUTH.nick)||"")+'"></label><div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="nickSave">Save</button></div>'); }
 async function nickSave(nk){ nk = String(nk||"").trim().replace(/\s+/g," ").slice(0,30); const tok = await authToken(); if (!tok) throw new Error("Not signed in");
   const r = await fetch(LIVE_URL+"/auth/v1/user", {method:"PUT", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({data:{nickname:nk}})});
@@ -5805,6 +5853,16 @@ document.addEventListener("click", async ev => {
     case "contactLink": { const c = contactFind(d.id); if (!c || !c.code) break; const code = c.code.replace(/[^A-Z0-9]/gi,"");
       if (/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i.test(c.code) && c.code.includes("-")) { linkFind("team", c.code); } else { connectModal(); setTimeout(() => { const i = $("#invCode"); if (i) i.value = code; }, 60); } break; }
     case "contactDel": { const c = contactFind(d.id); if (!c || !confirm("Delete "+c.name+" from your contacts?")) break; const D = contactsDoc(); D.list = D.list.filter(x => x.id !== c.id); contactsSave(); closeModal(); toast("Contact deleted"); render(); break; }
+    case "ctImport": contactsImportModal(); break;
+    case "contactsGoBack": closeModal(); if (cur().v !== "contacts") linkModal(); break;
+    case "ctImpPhone": await contactsFromPhone(); break;
+    case "ctImpFile": contactsFromFile(); break;
+    case "ctImpTog": { const x = CT_IMP && CT_IMP.list[+d.i]; if (!x) break; x.on = !x.on; const sc = (document.querySelector("#modal .list")||{}).scrollTop; contactsImportRender(); const l = document.querySelector("#modal .list"); if (l) l.scrollTop = sc; break; }
+    case "ctImpAll": if (CT_IMP) { CT_IMP.list.forEach(x => x.on = d.v === "1"); contactsImportRender(); } break;
+    case "ctImpCancel": CT_IMP = null; closeModal(); break;
+    case "ctImpSave": { if (!CT_IMP) break; const D = contactsDoc(), add = CT_IMP.list.filter(x => x.on);
+      add.forEach(x => D.list.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), fav:false, lists:[], created:Date.now(), name:x.name.slice(0,80), code:"", phones:(x.phones||[]).slice(0,10), emails:(x.emails||[]).slice(0,10), socials:(x.socials||[]).slice(0,10), notes:String(x.notes||"").slice(0,1000)}));
+      CT_IMP = null; contactsSave(); closeModal(); toast("Added "+add.length+" contact"+(add.length === 1 ? "" : "s")); if (cur().v !== "contacts") go("contacts", {}); else render(); break; }
     case "nickEdit": nickModal(); setTimeout(() => { const i = $("#nkIn"); if (i) i.focus(); }, 60); break;
     case "nickSave": { el.disabled = true; try { const n = await nickSave(($("#nkIn")||{}).value); closeModal(); toast(n ? "Saved. Your Home page will say Hi, "+n : "Nickname removed"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "vbTab": VB.tab = d.v; render(); break;
