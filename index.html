@@ -467,6 +467,7 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .hPic{flex:0 0 auto;width:min(78vw,340px);aspect-ratio:4/3;border-radius:16px;border:1px solid var(--line);background:var(--panel2) center/cover no-repeat;scroll-snap-align:start;cursor:pointer;padding:0}
 .hPicAdd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-style:dashed;color:var(--muted);width:min(48vw,200px)}.hPicAdd span{font-size:28px}.hPicAdd b{font-size:13px;color:var(--text);text-align:center;padding:0 10px}.hPicAdd i{font-style:normal;font-size:12px}
 .hPics:has(.hPic:only-child) .hPicAdd{width:100%;aspect-ratio:auto;min-height:96px;flex-direction:row;gap:10px}
+.mRules{margin:-4px 0 12px}.mRules a{color:inherit;text-decoration:underline}
 .hPicBig{display:flex;justify-content:center}.hPicBig img{max-width:100%;max-height:70vh;border-radius:14px}.dDate{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.dHi h2{font-size:26px;margin:2px 0 0}
 .dActs{display:flex;gap:6px;align-items:center}.dGear{width:56px;height:56px;font-size:38px;line-height:1;border-radius:16px}
 .lkHead{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 8px}
@@ -3046,7 +3047,8 @@ function homePics(){ const s = S.settings = S.settings || {}; if (!s.homepics ||
 function homePicsHtml(){ if (FOLLOW || SHARE) return ""; const L = homePics().list;
   if (!L.length && !NET_ON()) return "";
   return '<div class="hPics">'+L.map((p, i) => '<button class="hPic" data-act="hPicView" data-i="'+i+'" style="background-image:url('+esc(p.url)+')" aria-label="Photo '+(i+1)+'"></button>').join("")+
-    (L.length < HOME_PICS_MAX ? '<button class="hPic hPicAdd" data-act="hPicAdd"><span>📷</span><b>'+(L.length ? 'Add photo' : 'Add photos to your Home page')+'</b><i>'+L.length+' of '+HOME_PICS_MAX+'</i></button>' : '')+'</div>'; }
+    (L.length < HOME_PICS_MAX ? '<button class="hPic hPicAdd" data-act="hPicAdd"><span>📷</span><b>'+(L.length ? 'Add photo' : 'Add photos to your Home page')+'</b><i>'+L.length+' of '+HOME_PICS_MAX+'</i></button>' : '')+'</div>'+mediaRulesLine(); }
+function mediaRulesLine(){ return '<p class="muted small mRules">Kid-friendly photos and drawings only. Deleted photos and drawings can\'t be recovered. <a href="'+WEB_URL+'/live/terms/" target="_blank" rel="noopener">Rules</a></p>'; }
 async function homePicAdd(file){ if (!NET_ON()) { toast("Sign in to add photos"); signInModal(null, null, false); return; } const H = homePics(); if (H.list.length >= HOME_PICS_MAX) { toast("You can have up to "+HOME_PICS_MAX+" photos"); return; }
   toast("Uploading photo…"); try { const blob = await imgShrink(file, 1600, false), up = await mediaUpload(blob, "home"); H.list.push({url:up.url, path:up.path, at:Date.now()}); H._ut = Date.now(); persist("settings", "homepics"); cacheLocal(); toast("Photo added"); render(); }
   catch(e) { toast("Couldn't upload: "+e.message); } }
@@ -3250,7 +3252,7 @@ const SK = { item:null, strokes:[], cur:null, color:"#ffffff", size:6, eraser:fa
   png(){ const c = document.createElement("canvas"); c.width = 600; c.height = 400; c.getContext("2d").drawImage(this.cv, 0, 0, 600, 400); return c.toDataURL("image/jpeg", 0.85); }
 };
 function skChooser(){ const T = [["dark","Dark board"],["white","Whiteboard"],["half","Half court"],["full","Full court"]];
-  modal('<h3>✏️ New drawing</h3><p class="muted small" style="margin-top:0">Choose your Vision Board.</p><div class="skPick">'+T.map(([k, l]) => '<button class="skPickT" data-act="vbNew" data-v="sketch" data-bg="'+k+'"><canvas width="300" height="200" data-bg="'+k+'"></canvas><b>'+l+'</b></button>').join("")+'</div><div class="sheetBtns"><button class="btn" data-act="close">Cancel</button></div>');
+  modal('<h3>✏️ New drawing</h3><p class="muted small" style="margin-top:0">Choose your Vision Board.</p><div class="skPick">'+T.map(([k, l]) => '<button class="skPickT" data-act="vbNew" data-v="sketch" data-bg="'+k+'"><canvas width="300" height="200" data-bg="'+k+'"></canvas><b>'+l+'</b></button>').join("")+'</div><p class="muted small mRules" style="margin:10px 0 0">Kid-friendly drawings only. Deleted drawings can\'t be recovered. <a href="'+WEB_URL+'/live/terms/" target="_blank" rel="noopener">Rules</a></p><div class="sheetBtns"><button class="btn" data-act="close">Cancel</button></div>');
   document.querySelectorAll(".skPickT canvas").forEach(cv => { const x = cv.getContext("2d"), b = cv.dataset.bg; if (b === "full" || b === "half") SK.court(x, b === "full", 300, 200); else { x.fillStyle = b === "white" ? "#ffffff" : "#15151a"; x.fillRect(0, 0, 300, 200); } }); }
 async function vbShareModal(){ try { const code = VB.code || (VB.code = await restApi("rpc/vision_share_code", {method:"POST", body:JSON.stringify({p_name: acctName() ? acctName()+"'s Vision Board" : null})}));
     const url = "https://alsportsmedia.com/live/?vb="+code, pub = (VB.items||[]).filter(x => x.visibility === "public").length;
