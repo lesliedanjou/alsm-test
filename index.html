@@ -445,7 +445,14 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .sect h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--red2);flex:none}
 .dHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 2px 4px;justify-content:space-between}
 .dHi{min-width:0}.dDate{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.dHi h2{font-size:26px;margin:2px 0 0}
-.dActs{display:flex;gap:6px;align-items:center}.dGear{width:46px;height:46px;font-size:28px;line-height:1;border-radius:14px}
+.dActs{display:flex;gap:6px;align-items:center}.dGear{width:56px;height:56px;font-size:38px;line-height:1;border-radius:16px}
+.lkHead{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 8px}
+.lkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.lkTile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);text-align:left;color:inherit;font:inherit;cursor:pointer;min-height:76px}
+.lkTile span{font-size:22px;line-height:1}.lkTile b{font-size:14px;line-height:1.2}
+.lkTile:hover{border-color:var(--red)}
+.lkRes{margin-top:12px}.lkUpd{border-color:var(--red)}
+.cfRows{display:flex;flex-direction:column;gap:6px}.cfRows+.lnk{margin-top:4px}
 .sTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .sTile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;min-width:0}
 .sTile .v{font-family:Oswald,Impact,sans-serif;font-size:22px;font-weight:600;line-height:1.1;white-space:nowrap}.sTile .k{font-size:11px;color:var(--muted);letter-spacing:.06em;margin-top:3px}.sTile .s{font-size:10.5px;color:var(--muted)}
@@ -1457,7 +1464,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.22";
+const APP_VERSION = "3.23";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1467,7 +1474,7 @@ async function authApi(path, body, token){
   if (!r.ok) throw new Error((j && (j.msg || j.error_description || j.message || j.error)) || ("Sign-in error "+r.status));
   return j;
 }
-function authSet(j){ AUTH = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + ((j.expires_in||3600) - 60)*1000, uid:(j.user||{}).id || (AUTH||{}).uid, email:(j.user||{}).email || (AUTH||{}).email, phone:(j.user||{}).phone || (AUTH||{}).phone || "", hasPw:(AUTH||{}).hasPw || false, since:(AUTH||{}).since || Date.now(), name:j.user ? ((j.user.user_metadata||{}).full_name||"") : ((AUTH||{}).name||"")}; authSave(); }
+function authSet(j){ AUTH = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + ((j.expires_in||3600) - 60)*1000, uid:(j.user||{}).id || (AUTH||{}).uid, email:(j.user||{}).email || (AUTH||{}).email, phone:(j.user||{}).phone || (AUTH||{}).phone || "", hasPw:(AUTH||{}).hasPw || false, since:(AUTH||{}).since || Date.now(), name:j.user ? ((j.user.user_metadata||{}).full_name||"") : ((AUTH||{}).name||""), nick:j.user ? ((j.user.user_metadata||{}).nickname||"") : ((AUTH||{}).nick||"")}; authSave(); }
 function acctName(){ return AUTH ? ((AUTH.name||"").trim() || (AUTH.email||"").split("@")[0] || phoneShow(AUTH.phone)) : ""; }
 function phoneE164(v){ v = String(v||"").trim(); const plus = v.startsWith("+"); const d = v.replace(/\D/g,""); if (!plus && d.length === 10) return "+1"+d; if (!plus && d.length === 11 && d[0] === "1") return "+"+d; if (plus && d.length >= 8 && d.length <= 15) return "+"+d; return null; }
 function phoneShow(p){ const d = String(p||"").replace(/\D/g,""); if (d.length === 11 && d[0] === "1") return "("+d.slice(1,4)+") "+d.slice(4,7)+"-"+d.slice(7); return d ? "+"+d : ""; }
@@ -1563,15 +1570,15 @@ function signInModal(step, email, create){
   else body = '<label class="fld"><span>Email</span><input id="siEmailIn" type="email" autocomplete="'+(SI_CREATE ? 'email' : 'username')+'" placeholder="you@example.com" value="'+em+'"></label><label class="fld"><span>'+(SI_CREATE ? 'Create a password <span class="muted">(8+ characters)</span>' : 'Password')+'</span><input id="siPwIn" type="password" autocomplete="'+(SI_CREATE ? 'new-password' : 'current-password')+'" minlength="8" placeholder="'+(SI_CREATE ? 'At least 8 characters' : 'Your password')+'"></label><div class="sheetBtns"><button class="btn" data-act="close">Not now</button><button class="btn red" data-act="'+(SI_CREATE ? 'siSignup' : 'siPw')+'">'+(SI_CREATE ? 'Create account' : 'Sign in')+'</button></div><div class="siLinks">'+(SI_CREATE ? '' : '<button class="lnk" data-act="siForgot">Forgot password?</button>')+'<button class="lnk" data-act="siMore">'+(SI_MORE ? 'Hide other options' : (SI_CREATE ? 'Other ways to sign up' : 'Other sign-in options'))+'</button></div>'+
     (SI_MORE ? '<div class="siMore"><button class="btn sm" data-act="siMode" data-v="code">📧 '+(SI_CREATE ? 'Skip the password: email me a code' : 'Email me a code instead')+'</button>'+(smsOn() ? '<button class="btn sm" data-act="siVia" data-v="sms">💬 Text me a code instead</button>' : '')+'<div class="muted small">For people who don\'t want a password. We email a 6-digit code each time you sign in.</div></div>' : '');
   modal('<div class="seg siSeg"><button class="'+(SI_CREATE?'':'on')+'" data-act="signIn">Sign in</button><button class="'+(SI_CREATE?'on':'')+'" data-act="signUp">Create account</button></div><h3>'+(SI_CREATE ? 'Create your free account' : 'Welcome back')+'</h3><p class="muted small" style="margin-top:0">'+(SI_CREATE ? 'Keep your teams, games and stats in the cloud, on all your devices and at alsportsmedia.com. Free. Your plan stays the same.' : 'Without signing in, everything stays on this device.')+' You\'ll stay signed in on this device until you sign out.'+'</p>'+oa+
-    (SI_CREATE ? '<label class="fld"><span>Your name</span><input id="siNameIn" maxlength="60" autocomplete="name" placeholder="First and last name" value="'+esc(SI_NAME||(AUTH&&AUTH.name)||"")+'"></label>' : '')+body+
+    (SI_CREATE ? '<label class="fld"><span>Your name</span><input id="siNameIn" maxlength="60" autocomplete="name" placeholder="First and last name" value="'+esc(SI_NAME||(AUTH&&AUTH.name)||"")+'"></label><label class="fld"><span>Nickname <i class="muted small" style="font-style:normal">(optional)</i></span><input id="siNickIn" maxlength="30" autocomplete="nickname" placeholder="e.g. Coach D" value="'+esc(SI_NICK)+'"></label><p class="muted small" style="margin:-4px 0 10px">Your nickname will appear on your Home page. Your name will appear in messages and when someone looks you up.</p>' : '')+body+
     '<p class="muted small">By '+(SI_CREATE ? 'creating an account' : 'signing in')+' you agree to the <a href="'+WEB_URL+'/live/terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a> and <a href="'+WEB_URL+'/live/privacy/" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a>.</p>');
   setTimeout(() => { const i = (SI_CREATE && $("#siNameIn") && !$("#siNameIn").value ? $("#siNameIn") : ($("#siEmailIn") && !$("#siEmailIn").value ? $("#siEmailIn") : ($("#siPwIn") || $("#siEmailIn") || $("#siPhoneIn")))); if (i) i.focus(); }, 60);
 }
-function siKeep(){ const n = $("#siNameIn"), e = $("#siEmailIn"), p = $("#siPhoneIn"); if (n) SI_NAME = n.value.trim(); if (e) SI_EMAIL = e.value.trim(); if (p) SI_PHONE = p.value; }
+function siKeep(){ const nk = $("#siNickIn"); if (nk) SI_NICK = nk.value.trim().slice(0,30); const n = $("#siNameIn"), e = $("#siEmailIn"), p = $("#siPhoneIn"); if (n) SI_NAME = n.value.trim(); if (e) SI_EMAIL = e.value.trim(); if (p) SI_PHONE = p.value; }
 function pwModal(reset){ modal('<h3>'+(reset ? 'Choose a new password' : (AUTH && AUTH.hasPw ? 'Change your password' : 'Set a password'))+'</h3><p class="muted small" style="margin-top:0">Use at least 8 characters. You can still sign in with an email code'+(oauthOn("google") || oauthOn("apple") ? ', Google or Apple' : '')+' any time.</p><label class="fld"><span>New password</span><input id="pwNew" type="password" autocomplete="new-password" minlength="8"></label><label class="fld"><span>Type it again</span><input id="pwNew2" type="password" autocomplete="new-password" minlength="8"></label><div class="sheetBtns"><button class="btn" data-act="close">'+(reset ? 'Later' : 'Cancel')+'</button><button class="btn red" data-act="pwSave">Save password</button></div>'); setTimeout(() => { const i = $("#pwNew"); if (i) i.focus(); }, 60); }
 async function siFinish(j){ authSet(j); AUTH.since = Date.now(); authSave(); P.syncSince = ""; savePrefs(); closeModal(); const wasReset = SI_RESET; SI_RESET = false; SI_PEND = "";
   toast(SI_CREATE ? "Account ready — your stats are now saved to the cloud" : "Signed in — syncing your stats");
-  if (SI_NAME && SI_NAME !== AUTH.name) { try { await nameSave(SI_NAME); } catch(e) {} } SI_NAME = "";
+  if (SI_NAME && SI_NAME !== AUTH.name) { try { await nameSave(SI_NAME); } catch(e) {} } SI_NAME = ""; if (SI_NICK && SI_NICK !== AUTH.nick) { try { await nickSave(SI_NICK); } catch(e) {} } SI_NICK = "";
   await syncPull(true); await acctRefresh(); storeSetActive(STORE.active); render();
   let pend = "", pj = ""; try { pend = sessionStorage.getItem("alsm-buy") || ""; sessionStorage.removeItem("alsm-buy"); pj = sessionStorage.getItem("alsm-join") || ""; sessionStorage.removeItem("alsm-join"); } catch(e) {}
   if (pj) setTimeout(() => joinModal(pj), 400);
@@ -1583,7 +1590,7 @@ async function oauthReturn(){ const h = new URLSearchParams(location.hash.replac
   try { const r = await fetch(LIVE_URL+"/auth/v1/user", {headers:{apikey:LIVE_KEY, Authorization:"Bearer "+at}}); if (r.ok) user = await r.json(); } catch(e) {}
   const m = (user && user.user_metadata) || {}; SI_NAME = (m.full_name || m.name || "").trim().slice(0,60);
   SI_CREATE = false; await siFinish({access_token:at, refresh_token:h.get("refresh_token"), expires_in:+(h.get("expires_in")||3600), user}); }
-let SI_PWSET = false, SI_CREATE = false, SI_NAME = "", SI_EMAIL = "", SI_PHONE = "", SI_MODE = "password", SI_MORE = false, SI_RESET = false, SI_PEND = "", SI_VIA = "email";
+let SI_NICK = "", SI_PWSET = false, SI_CREATE = false, SI_NAME = "", SI_EMAIL = "", SI_PHONE = "", SI_MODE = "password", SI_MORE = false, SI_RESET = false, SI_PEND = "", SI_VIA = "email";
 function phoneModal(step, phone){
   if (step === "code") { modal('<h3>Enter the code</h3><p class="muted small" style="margin-top:0">We texted a 6-digit code to <b>'+esc(phoneShow(phone))+'</b>.</p><label class="fld"><span>Code</span><input id="phCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="letter-spacing:.3em;font-size:22px;font-weight:700"></label><input type="hidden" id="phNum" value="'+esc(phone)+'"><div class="sheetBtns"><button class="btn" data-act="phoneAdd">Back</button><button class="btn red" data-act="phoneVerify">Confirm</button></div>'); setTimeout(() => { const i = $("#phCode"); if (i) i.focus(); }, 60); return; }
   modal('<h3>'+(AUTH && AUTH.phone ? 'Change your phone' : 'Add your phone')+'</h3><p class="muted small" style="margin-top:0">Add a mobile number to sign in to this same account with a text code. We\'ll text a code to confirm it\'s yours. Message and data rates may apply.</p><label class="fld"><span>Mobile phone</span><input id="phIn" type="tel" inputmode="tel" autocomplete="tel" placeholder="(555) 123-4567" value="'+esc(AUTH && AUTH.phone ? phoneShow(AUTH.phone) : "")+'"></label><div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="phoneSend">Text me a code</button></div>');
@@ -1600,7 +1607,7 @@ function accountCard(){
   if (!AUTH) return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:700">Not signed in</div><div class="muted small">Your stats are saved on this device. Sign in (free, optional) to keep them in the cloud and on all your devices.</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="signIn">Sign in</button><button class="btn red sm" data-act="signUp">Create account</button></div></div></div>';
   const when = SYNC.lastAt ? new Date(SYNC.lastAt).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "";
   if (MEM.list === null) { MEM.list = []; setTimeout(memLoad, 0); }
-  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="muted small">'+esc([AUTH.email||"", AUTH.phone ? "📱 "+phoneShow(AUTH.phone) : ""].filter(Boolean).join(" · "))+'</div>'+
+  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="small" style="margin:2px 0 4px"><b>Nickname:</b> '+(AUTH.nick ? esc(AUTH.nick) : '<span class="muted">none</span>')+' <button class="btn sm ghost" data-act="nickEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.nick ? 'Change' : 'Add')+'</button><div class="muted small">Shown on your Home page. Your name is shown in messages and when someone looks you up.</div></div><div class="muted small">'+esc([AUTH.email||"", AUTH.phone ? "📱 "+phoneShow(AUTH.phone) : ""].filter(Boolean).join(" · "))+'</div>'+
     '<div class="acctPlan"><b>Plan</b><span class="planBox">'+esc(PLAN_NAMES[planNow()])+'</span></div>'+userCodeLine()+
     '<div class="acctRole"><b>Your role:</b> <span>'+esc(roleName(myRole()))+'</span></div>'+
     '<div class="muted small">'+(SYNC.err ? '⚠️ Not synced: '+esc(SYNC.err) : SYNC.q.size ? 'Saving to the cloud…' : '☁️ Synced'+(when ? ' · '+when : ''))+'</div></div></div>'+
@@ -1887,7 +1894,7 @@ function taskModal(gid, tid){ const g = goalsAll().find(x => x.id === gid); if (
       '<div id="rpPrev" class="small muted" style="margin:6px 0"></div>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm red" data-act="rpAdd" data-g="'+esc(gid)+'" data-t="'+esc(tid)+'">Add copies</button>'+((g.plan||[]).some(y => y.rep === tid && taskPct(y) === 0 && y.d > today()) ? '<button class="btn sm ghost" data-act="rpDel" data-g="'+esc(gid)+'" data-t="'+esc(tid)+'">Remove upcoming copies</button>' : '')+'</div>'+
       '<p class="muted small" style="margin:6px 0 0">Copies start at 0% and run until the goal\'s deadline at most. Days still to come stay locked for checking until they arrive.</p></details>')+
-    '<div class="sect" style="margin-top:14px"><h2 style="font-size:15px">💬 Messages</h2></div>'+
+    '<div class="sect" style="margin-top:14px"><h2 style="font-size:15px">💬 Chat</h2></div>'+
     (!net ? '<div class="card muted small">'+(LIVE_NET ? 'Sign in to message the coach, parents and trainers linked to this player. <button class="btn sm" data-act="signIn">Sign in</button>' : 'Messages work in the AL Sports Media app and on the website when you\'re signed in.')+'</div>'
       : '<div class="muted small" style="margin:-4px 0 6px">'+(ppl.length ? 'Seen by: '+ppl.join(', ') : 'No one else is linked to this player yet. Invite people from 👥 People.')+(ppl.length ? '. Parents can always read these.' : '')+'</div>'+
         '<div id="tmBox" class="chatBox" style="max-height:260px">'+'<div class="muted small" style="text-align:center;padding:14px">Loading…</div></div>'+
@@ -1914,7 +1921,7 @@ function taskRow(r){ const info = playerInfo(r.g.owner_uid, r.g.tid, r.g.pid), p
 const DASH_W = {
   schedule:["📅 Next up & schedule","Your next game, practice or event with RSVP, and what’s coming up"],
   updates:["🔔 Schedule updates","New, changed and canceled events"],
-  messages:["💬 Messages","Urgent messages first, then your 3 most recent"],
+  messages:["💬 Chat","Urgent messages first, then your 3 most recent"],
   recent:["🏀 Most recent game","Score, top performers and shooting from the latest finished game"],
   season:["📈 Current season","Record, scoring, shooting and per-game averages for this season"],
   leaders:["📊 Team leaders chart","Bar chart of the team's leaders this season: points, rebounds, steals and more"],
@@ -1999,9 +2006,9 @@ let DASHC = null;
 function dashboardHtml(){
   if (NET_ON()) { connLoad(false); goalsLoad(false); }
   const ms = myPlayers(), pend = (CONN.list||[]).filter(c => c.can_approve), tt = todayTasks();
-  const nm = AUTH ? acctName().split(" ")[0] : "";
+  const nm = AUTH ? (String(AUTH.nick||"").trim() || acctName()) : "";
   let h = '<div class="dHead"><div class="dHi"><div class="dDate">'+new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"})+'</div><h2 class="disp">'+(nm ? 'Hi, '+esc(nm) : 'Your dashboard')+'</h2></div>'+
-    '<div class="dActs"><button class="btn sm vbBtnSm" data-act="goVision">🌟 Vision</button><button class="btn sm" data-act="dashAdd">＋ Player</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 Goal</button>' : '')+'<button class="iconbtn dGear" data-act="dashCust" aria-label="Customize dashboard" title="Customize dashboard">⚙︎</button></div></div>';
+    '<div class="dActs"><button class="btn sm vbBtnSm" data-act="goVision">🌟 Vision</button><button class="btn sm lkBtn" data-act="linkOpen">🔗 Link</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 Goal</button>' : '')+'<button class="iconbtn dGear" data-act="dashCust" aria-label="Customize dashboard" title="Customize dashboard">⚙︎</button></div></div>';
   if (pend.length) h += '<div class="card dPend"><div style="font-weight:800;margin-bottom:6px">Waiting for your approval</div>'+pend.map(c => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap"><div class="grow small"><b>'+esc(personName(c))+'</b>'+(c.name ? ' <span class="muted">('+esc(c.email)+')</span>' : '')+' wants to connect as <b>'+esc(ROLE_NAME[c.role])+'</b>'+(c.label?' ('+esc(c.label)+')':'')+' with '+esc(c.player_name||"a player")+'</div><button class="btn sm red" data-act="linkOk" data-id="'+c.id+'">Approve</button><button class="btn sm" data-act="linkNo" data-id="'+c.id+'">Decline</button></div>').join("")+'</div>';
   const cfg = dashCfg(), tid = dashTeam(), W = {};
   let sbar = ''; if (tid && (cfg.show.recent || cfg.show.season)) { const pk = dashPick(tid); if (pk.seasons.length) sbar = '<div class="lsPick dSeasonBar">'+dashSeasonSel(tid, pk)+'</div>'; }
@@ -2397,7 +2404,7 @@ async function inboxLoad(force){ if (!NET_ON() || INBOX.busy || (!force && Date.
 async function inboxContacts(){ if (INBOX.contacts && Date.now() - INBOX.cAt < 120000) return INBOX.contacts; try { INBOX.contacts = await restApi("rpc/inbox_contacts", {method:"POST", body:"{}"}) || []; INBOX.cAt = Date.now(); } catch(e) { INBOX.contacts = INBOX.contacts || []; toast("Couldn't load people: "+e.message); } return INBOX.contacts; }
 setInterval(() => { if (AUTH && document.visibilityState === "visible") inboxLoad(false); }, 60000);
 function msgBtn(){ if (FOLLOW || !LIVE_NET) return ""; if (NET_ON()) inboxLoad(false); const n = AUTH ? inboxUnread() : 0;
-  return '<button class="msgBtn" data-act="goInbox" aria-label="Messages'+(n ? ', '+n+' unread' : '')+'" title="Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/></svg><i>'+(n || "")+'</i></button>'; }
+  return '<button class="msgBtn" data-act="goInbox" aria-label="Chat'+(n ? ', '+n+' unread' : '')+'" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/></svg><i>'+(n || "")+'</i></button>'; }
 function msgWhen(t){ const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : d.toLocaleDateString([], {month:"short", day:"numeric"}); }
 function msgRow(m){ const unread = m.box === "in" && !m.read_at, to = (m.recipients||[]).filter(r => r.kind === "to").map(r => r.name).join(", ");
   return '<button class="mRow'+(unread?' unread':'')+(m.urgent?' urgent':'')+'" data-act="msgOpen" data-id="'+esc(m.id)+'"><span class="mDot"></span><div class="grow" style="min-width:0"><div class="row" style="gap:6px"><b class="grow mWho">'+esc(m.box === "sent" ? 'To: '+(to || 'others') : m.sender_name || 'Someone')+'</b><span class="muted small">'+msgWhen(m.created_at)+'</span></div>'+
@@ -2450,7 +2457,7 @@ function grpInviteText(gname, emails){ const nm = acctName() || "A friend", one 
     "3. Tap Messages (💬). The invite to \""+gname+"\" is at the top. Tap Join.\n\nSee you there!"; }
 function grpInviteModal(gname, emails, gid){ const enc = encodeURIComponent, body = grpInviteText(gname, emails);
   const href = "mailto:"+emails.map(enc).join(",")+"?subject="+enc("Join our group chat \""+gname+"\" on AL Sports Media")+"&body="+enc(body);
-  modal('<h3>Invite sent to the group</h3><p class="small">'+emails.map(esc).join(", ")+(emails.length > 1 ? ' are' : ' is')+' invited to <b>'+esc(gname)+'</b>. They\'ll see the invite under Messages when they sign in with that email.</p>'+
+  modal('<h3>Invite sent to the group</h3><p class="small">'+emails.map(esc).join(", ")+(emails.length > 1 ? ' are' : ' is')+' invited to <b>'+esc(gname)+'</b>. They\'ll see the invite under Chat when they sign in with that email.</p>'+
     '<p class="muted small">New to the app? Send them how to get it. Your email app opens with this message ready:</p><div class="card small" style="white-space:pre-wrap;max-height:200px;overflow:auto">'+esc(body)+'</div>'+
     '<div class="sheetBtns"><button class="btn" data-act="'+(gid ? 'grpGo' : 'close')+'" data-id="'+esc(gid||"")+'">Done</button><button class="btn" data-act="grpInvCopy">Copy text</button><a class="btn red" href="'+esc(href)+'" target="_blank" rel="noopener" style="text-decoration:none">✉️ Email them</a></div>');
   GRPINV.lastText = body; }
@@ -2466,10 +2473,10 @@ function grpModal(g){ const P = INBOX.contacts || [], mem = new Set(g ? (g.membe
     '<div class="sheetBtns">'+(g ? '<button class="btn ghost" data-act="grpLeave" data-id="'+esc(g.id)+'" style="color:var(--red2)">Leave group</button>' : '')+'<button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="grpSave" data-id="'+esc(g ? g.id : "")+'">'+(g ? 'Save' : 'Create group')+'</button></div>'); }
 async function groupsLoad(){ try { INBOX.groups = await restApi("rpc/group_list", {method:"POST", body:"{}"}) || []; } catch(e) { INBOX.groups = INBOX.groups || []; } }
 function vInbox(){
-  if (!NET_ON()) return '<div class="card"><h2 style="font-size:20px">💬 Messages</h2><p class="muted">'+(LIVE_NET ? 'Sign in to send and read messages with the coach, parents, athletes and trainers you are connected with.' : 'Messages work in the AL Sports Media app and on the website when you are signed in.')+'</p>'+(LIVE_NET ? '<button class="btn red sm" data-act="signIn">Sign in</button>' : '')+'</div>';
+  if (!NET_ON()) return '<div class="card"><h2 style="font-size:20px">💬 Chat</h2><p class="muted">'+(LIVE_NET ? 'Sign in to send and read messages with the coach, parents, athletes and trainers you are connected with.' : 'Messages work in the AL Sports Media app and on the website when you are signed in.')+'</p>'+(LIVE_NET ? '<button class="btn red sm" data-act="signIn">Sign in</button>' : '')+'</div>';
   inboxLoad(false); const f = INBOX.filter, TH = f === "chats" ? threads() : [], L = (INBOX.list||[]).filter(m => f === "sent" ? m.box === "sent" : m.box === "in" && (f === "all" || (f === "unread" && !m.read_at) || (f === "urgent" && m.urgent)));
   const sorted = f === "sent" ? L : L.slice().sort((a,b) => ((b.urgent && !b.read_at) - (a.urgent && !a.read_at)) || String(b.created_at).localeCompare(String(a.created_at))), n = inboxUnread();
-  let h = '<div class="card"><div class="row" style="gap:8px"><div class="grow"><h2 style="font-size:20px">💬 Messages</h2><div class="muted small">'+(n ? n+' unread' : 'All caught up')+'</div></div><button class="btn sm ghost" data-act="msgReload" aria-label="Refresh">↻</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn red sm" data-act="msgNew">✏️ New message</button><button class="btn sm" data-act="grpNew">👥 New group</button>'+(n ? '<button class="btn sm" data-act="msgAllRead">Mark all read</button>' : '')+'</div>'+
+  let h = '<div class="card"><div class="row" style="gap:8px"><div class="grow"><h2 style="font-size:20px">💬 Chat</h2><div class="muted small">'+(n ? n+' unread' : 'All caught up')+'</div></div><button class="btn sm ghost" data-act="msgReload" aria-label="Refresh">↻</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn red sm" data-act="msgNew">✏️ New message</button><button class="btn sm" data-act="grpNew">👥 New group</button>'+(n ? '<button class="btn sm" data-act="msgAllRead">Mark all read</button>' : '')+'</div>'+
     '<div class="seg" style="margin-top:10px">'+[["chats","Chats"],["all","Inbox"],["unread","Unread"+(n?' ('+n+')':'')],["urgent","Urgent"],["sent","Sent"]].map(([k,l]) => '<button class="'+(f===k?'on':'')+'" data-act="msgFilter" data-v="'+k+'">'+l+'</button>').join("")+'</div></div>';
   if (INBOX.err) h += '<div class="banner warn">'+esc(INBOX.err)+'</div>';
   if ((INBOX.ginv||[]).length) h += '<div class="card"><h3 style="margin:0 0 6px">Group chat invites</h3>'+INBOX.ginv.map(r => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><div class="grow" style="min-width:0"><b>👥 '+esc(r.group_name)+'</b><div class="muted small">'+esc(r.from_name || (r.from_email||"").split("@")[0])+' invited you · '+(+r.members||1)+(+r.members === 1 ? ' person' : ' people')+' in it</div></div><button class="btn sm red" data-act="ginvResp" data-id="'+esc(r.id)+'" data-v="1">Join</button><button class="btn sm ghost" data-act="ginvResp" data-id="'+esc(r.id)+'" data-v="0">Decline</button></div>').join("")+'</div>';
@@ -2538,7 +2545,7 @@ document.addEventListener("change", e => { const el = e.target; if (!el.classLis
 function wMessages(){ if (!NET_ON()) return ''; inboxLoad(false); const L = (INBOX.list||[]).filter(m => m.box === "in");
   const urgent = L.filter(m => m.urgent && !m.read_at).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
   const recent = L.filter(m => !urgent.includes(m)).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0,3), n = inboxUnread();
-  return '<div class="sect"><h2>Messages'+(n ? ' <span class="pill l">'+n+' unread</span>' : '')+'</h2><button class="btn sm ghost" data-act="goInbox">Open inbox</button></div>'+
+  return '<div class="sect"><h2>Chat'+(n ? ' <span class="pill l">'+n+' unread</span>' : '')+'</h2><button class="btn sm ghost" data-act="goInbox">Open inbox</button></div>'+
     ((urgent.length || recent.length) ? '<div class="card mList">'+urgent.concat(recent).map(msgRow).join("")+'</div>' : '<div class="card muted small">'+(INBOX.at ? 'No messages yet. <button class="btn sm" data-act="msgNew">✏️ New message</button>' : 'Loading…')+'</div>'); }
 function acctBtn(){
   if (FOLLOW) return "";
@@ -2553,10 +2560,10 @@ function acctMenuItems(item){ // shared by both Game Menus
 const STATS_VIEWS = ["stats","action","teams","orgs","team","org","live","box","player","upload"], MORE_VIEWS = ["more","settings","manage","plans","admin","inbox","chat","thread","goals","plan","connect","vision"];
 function mainTabs(){ const r = stack[0].v, c = cur().v, n = (AUTH && LIVE_NET && !FOLLOW) ? schUnread() : 0;
   const onStats = c === "box" || (STATS_VIEWS.includes(r) && !["schedule","event","home"].includes(c)), onSched = r === "schedule", onMore = !onStats && MORE_VIEWS.includes(r);
-  return [["home","Home",I.home,r==="home" && !onStats, n ? (n > 9 ? "9+" : String(n)) : ""],["schedule","Schedule",I.cal,onSched,""],["stats","Stats",I.ball,onStats,""],["more","More",I.more,onMore, AUTH && LIVE_NET && inboxUnread() ? String(Math.min(inboxUnread(),9)) : ""]]; }
+  return [["home","Home",I.home,r==="home" && !onStats, n ? (n > 9 ? "9+" : String(n)) : ""],["stats","Stats",I.ball,onStats,""],["schedule","Schedule",I.cal,onSched,""],["more","More",I.more,onMore, AUTH && LIVE_NET && inboxUnread() ? String(Math.min(inboxUnread(),9)) : ""]]; }
 function renderChrome(){
   const c = cur(), isRoot = stack.length===1;
-  const titles = {schedule:"Schedule", event:"Event", stats:"Stats", more:"More", action:"Action", inbox:"Messages", home:"", teams:"TTO", settings:"Settings", orgs:"Organizations", plans:(LIVE_NET && AUTH ? "Manage account & plan" : "Plans & Pricing"), admin:"Super account", manage:"Manage", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat", thread:"Messages", vision:"Vision Board"};
+  const titles = {schedule:"Schedule", event:"Event", stats:"Stats", more:"More", action:"Action", inbox:"Chat", home:"", teams:"TTO", settings:"Settings", orgs:"Organizations", plans:(LIVE_NET && AUTH ? "Manage account & plan" : "Plans & Pricing"), admin:"Super account", manage:"Manage", goals:"Goals", plan:"Plan", connect:"People", contacts:"Contacts", chat:"Chat", thread:"Chat", vision:"Vision Board"};
   let title = titles[c.v] ?? "";
   if (c.v==="org"){ const o=S.orgs[c.id]; title = o? o.name : "Organization"; }
   if (c.v==="team"){ const t=S.teams[c.id]; title = t? t.name : "Team"; }
@@ -2818,9 +2825,9 @@ function vStats(){ const live = liveGames(), teams = Object.entries(S.teams);
 // More tab
 function vMore(){ const it = (act, ico, l, sub, extra) => '<button class="item" data-act="'+act+'"'+(extra||'')+'><span class="shIco">'+ico+'</span><div class="grow"><div style="font-weight:700">'+l+'</div>'+(sub ? '<div class="muted small">'+sub+'</div>' : '')+'</div>'+I.chev+'</button>';
   let h = statusBanner()+'<div class="list moreList">';
-  h += AUTH ? it("acctMenu", '<span class="av">'+esc((acctName()||"?")[0].toUpperCase())+'</span>', esc(acctName()), esc(AUTH.email||"")+' · '+PLAN_NAMES[planNow()]+' plan') : it("signIn", "👤", "Sign in", "Save your stats and RSVP to your teams' events");
-  h += it("goInbox", "💬", "Messages", inboxUnread() ? inboxUnread()+" unread" : "Chat with your team");
-  if (canManageAccts()) h += it("root", "👥", "Manage", "People, shared accounts and access levels", ' data-v="manage"');
+  h += AUTH ? it("acctMenu", '<span class="av">'+esc((acctName()||"?")[0].toUpperCase())+'</span>', esc(acctName()), 'Account · '+esc(AUTH.email||"")+' · '+PLAN_NAMES[planNow()]+' plan') : it("signIn", "👤", "Sign in", "Save your stats and RSVP to your teams' events");
+  h += it("goInbox", "💬", "Chat", inboxUnread() ? inboxUnread()+" unread" : "Chat with your team, coaches and families");
+  if (LIVE_NET && !FOLLOW) h += it("root", "👥", "Manage", canManageAccts() ? "People, shared accounts and access levels" : "Add people to your account (Team plans and up)", ' data-v="manage"');
   if (ACCT.admin) h += it("acctManage", "⭐", "Super account", "Payments, accounts and limits", ' data-v="admin"');
   h += it("followOpen", "📡", "Follow a team", "Enter a follow code to see a team's games and schedule");
   h += it("root", "💳", LIVE_NET && AUTH ? "Account & plan" : "Plans & pricing", "", ' data-v="plans"');
@@ -2831,7 +2838,7 @@ function vMore(){ const it = (act, ico, l, sub, extra) => '<button class="item" 
 
 function vHome(){
   const live = liveGames();
-  let h = statusBanner();
+  let h = statusBanner() + linkUpdBanner();
   if ((P.follows||[]).length) h += '<div class="followBar"><span class="muted small">Following:</span>'+(P.follows||[]).slice(0,4).map(f => '<button class="chk sm" data-act="followGo" data-v="'+esc(f.code)+'">📡 '+esc(f.name||f.code)+'</button>').join("")+'</div>';
   live.forEach(g => { const s=scoreOf(g); h += '<button class="resume" data-act="openGame" data-id="'+g.id+'"><span class="dot"></span><div class="grow"><div style="font-weight:700">Resume: '+esc(S.teams[g.teamId]?.name||"Team")+' vs '+esc(g.opp)+'</div><div class="muted small">Q'+(g.period||1)+' · '+s.us+'-'+s.them+'</div></div>'+I.chev+'</button>'; });
   if (!schAvail()) h += schNotReady();
@@ -2841,6 +2848,109 @@ function vHome(){
   h += '<div class="foot">'+esc(brand().title)+' · '+esc(brand().sub)+' · <a href="'+WEB_URL+'" target="_blank" rel="noopener" style="color:inherit">alsportsmedia.com</a> · Version '+APP_VERSION+'</div>';
   return h;
 }
+
+/* ---------- 3.23: Link (games, people, teams, schedule, events), linked items with updates, and Contacts ---------- */
+const LINK_KINDS = {game:["🏀","Live or existing game","Enter the game's view-only or follow code."], team:["👥","Team","Enter the team's follow code."], schedule:["📅","Schedule","Enter the team's follow code. Its games, practices and events show in your Schedule."], event:["📌","Event","Enter the team's follow code. Its events show in your Schedule, where you can RSVP."]};
+let LINKUPD = {}, LINKCHK = 0, LINKSNAP = null;
+function linkHash(snap){ const str = JSON.stringify([snap && snap.data, snap && snap.games]); let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h >>> 0); }
+function linkedTeams(){ return Object.entries(S.teams||{}).filter(([id, t]) => t && t.linked && t.linked.code); }
+function linkModal(){ if (FOLLOW) { toast("Leave the team you're following first"); return; }
+  const k = (v) => '<button class="lkTile" data-act="linkKind" data-v="'+v+'"><span>'+LINK_KINDS[v][0]+'</span><b>'+LINK_KINDS[v][1]+'</b></button>';
+  const p = (v, ico, l) => '<button class="lkTile" data-act="linkPerson" data-v="'+v+'"><span>'+ico+'</span><b>'+l+'</b></button>';
+  const L = linkedTeams(), n = Object.keys(LINKUPD).length, nc = contactsAll().length;
+  modal('<h3>🔗 Link</h3><p class="muted small" style="margin-top:0">Link to a game, a person, a team, a schedule or an event, and add it to your app. When something you added changes, you\'ll get a note so you can update it.</p>'+
+    '<div class="lkHead">Games</div><div class="lkGrid">'+k("game")+'</div>'+
+    '<div class="lkHead">People</div><div class="lkGrid">'+p("player","🏃","Player")+p("coach","📋","Coach")+p("family","🏠","Family")+p("friend","🤝","Friend")+'</div>'+
+    '<div class="lkHead">Teams and schedules</div><div class="lkGrid">'+k("team")+k("schedule")+k("event")+'</div>'+
+    '<div class="lkHead">Contacts</div><div class="lkGrid"><button class="lkTile" data-act="contactsGo"><span>📇</span><b>View contacts'+(nc ? ' ('+nc+')' : '')+'</b></button><button class="lkTile" data-act="contactEdit"><span>＋</span><b>Add a contact</b></button></div>'+
+    (L.length ? '<div class="lkHead">Added to your app'+(n ? ' <span class="pill l">'+n+' update'+(n>1?'s':'')+'</span>' : '')+'</div><div class="list">'+L.map(([id, t]) => '<div class="item" style="cursor:default"><span class="shIco">'+(LINK_KINDS[t.linked.kind]||LINK_KINDS.team)[0]+'</span><div class="grow"><div style="font-weight:700">'+esc(t.linked.name||t.name||"Linked")+'</div><div class="muted small">Code '+esc(t.linked.code)+' · updated '+esc(new Date(t.linked.at||Date.now()).toLocaleDateString())+'</div></div>'+(LINKUPD[t.linked.code] ? '<button class="btn sm red" data-act="linkUpdate" data-v="'+esc(t.linked.code)+'">Update</button>' : '<button class="btn sm ghost" data-act="linkRemove" data-id="'+esc(id)+'">Remove</button>')+'</div>').join("")+'</div><div class="sheetBtns" style="justify-content:flex-start"><button class="btn sm" data-act="linkCheckNow">Check for updates</button></div>' : '')+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Close</button></div>'); }
+function linkKindModal(kind, snap, code){ const K = LINK_KINDS[kind] || LINK_KINDS.game;
+  let res = '';
+  if (snap) { const games = (snap.games||[]).length, team = ((snap.data||{}).team||{}).name || snap.name;
+    const sched = kind === "schedule" || kind === "event";
+    res = '<div class="card lkRes"><div style="font-weight:800">'+esc(snap.name||team||"Found")+'</div><div class="muted small">'+esc(team||"")+(games ? ' · '+games+' game'+(games>1?'s':'') : '')+'</div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">'+
+      (sched ? '<button class="btn red sm" data-act="linkSched" data-v="'+esc(code)+'">Add to my schedule</button>' : '<button class="btn red sm" data-act="linkAdd" data-v="'+esc(code)+'" data-k="'+kind+'">Add to my app</button>')+
+      '<button class="btn sm" data-act="followGo" data-v="'+esc(code)+'">'+(kind === "game" ? "Watch now" : "View")+'</button></div>'+
+      (sched ? '' : '<p class="muted small" style="margin:8px 0 0">Adding saves a copy in your Stats and Box Scores. If the owner changes it, you\'ll get a note to update it.</p>')+'</div>'; }
+  modal('<h3>'+K[0]+' '+esc(K[1])+'</h3><p class="muted small" style="margin-top:0">'+esc(K[2])+'</p><div class="row" style="gap:8px"><input id="lkCode" placeholder="ABCD-1234" maxlength="9" value="'+esc(code||"")+'" style="flex:1;text-transform:uppercase;letter-spacing:.12em" autocomplete="off" autocapitalize="characters"><button class="btn red sm" data-act="linkFind" data-k="'+kind+'">Find</button></div>'+res+
+    '<div class="sheetBtns"><button class="btn" data-act="linkOpen">Back</button></div>'); }
+async function linkFind(kind, raw){ const code = normCode(raw); if (!code) { toast("Codes look like ABCD-1234"); return; }
+  if (!LIVE_NET) { toast("Linking works in the app and at alsportsmedia.com"); return; }
+  let snap; try { snap = await liveRpc("live_get", {p_code:code}); } catch(e) { toast("Couldn't reach the live service. Check your connection."); return; }
+  if (!snap) { toast("Nothing found for "+code+" (or sharing is paused)"); return; }
+  if (snap.kind !== "team") { const list = (snap.data && snap.data.teams) || [];
+    modal('<h3>'+esc(snap.name)+'</h3><p class="muted small" style="margin-top:0">Pick a team.</p><div class="list">'+(list.length ? list.map(x => '<button class="item" data-act="linkFindCode" data-k="'+kind+'" data-v="'+esc(x.code)+'"><div class="grow" style="font-weight:700">'+esc(x.name)+'</div>'+I.chev+'</button>').join("") : '<div class="muted small">No teams yet.</div>')+'</div><div class="sheetBtns"><button class="btn" data-act="linkOpen">Back</button></div>'); return; }
+  LINKSNAP = snap; linkKindModal(kind, snap, code); }
+function linkImport(snap, kind){ const code = snap.code || "", tid = "lk_"+code.replace(/[^A-Za-z0-9]/g,""), d = snap.data || {}, team = d.team || {name:snap.name, players:[]};
+  const old = S.teams[tid];
+  Object.entries(S.games).forEach(([gid, g]) => { if (g && g.linked === code) { delete S.games[gid]; persist("games", gid); } });
+  S.teams[tid] = {...team, id:undefined, name:team.name || snap.name || "Linked team", color:team.color || (old && old.color) || "#d7191f", players:(team.players||[]).map(p => ({...p})), created:(old && old.created) || Date.now(), linked:{code, kind:kind || (old && old.linked && old.linked.kind) || "team", name:snap.name || team.name, hash:linkHash(snap), at:Date.now()}};
+  delete S.teams[tid].id; delete S.teams[tid].viewCodes; persist("teams", tid);
+  (snap.games||[]).forEach(x => { if (!x || !x.data) return; const gid = tid+"_"+x.id; S.games[gid] = {...x.data, teamId:tid, linked:code}; persist("games", gid); });
+  delete LINKUPD[code]; cacheLocal(); return tid; }
+async function linkCheck(force){ if (!LIVE_NET || FOLLOW || SHARE) return; const L = linkedTeams(); if (!L.length) return;
+  if (!force && Date.now() - LINKCHK < 9*60000) return; LINKCHK = Date.now(); let found = 0;
+  for (const [id, t] of L) { try { const snap = await liveRpc("live_get", {p_code:t.linked.code}); if (snap && linkHash(snap) !== t.linked.hash) { if (!LINKUPD[t.linked.code]) found++; LINKUPD[t.linked.code] = snap; } } catch(e) {} }
+  if (found) { toast("🔄 "+found+" linked item"+(found>1?"s have":" has")+" an update"); render(); }
+  else if (force) toast("Everything you added is up to date"); }
+function linkUpdBanner(){ const C = Object.keys(LINKUPD); if (!C.length || FOLLOW) return "";
+  const names = C.map(c => { const t = linkedTeams().find(([id, x]) => x.linked.code === c); return t ? (t[1].linked.name || t[1].name) : c; });
+  return '<div class="card lkUpd"><div class="row" style="gap:10px;flex-wrap:wrap"><span style="font-size:22px">🔄</span><div class="grow"><div style="font-weight:800">Update'+(C.length>1?'s':'')+' available</div><div class="muted small">'+esc(names.join(", "))+' changed since you added '+(C.length>1?'them':'it')+'.</div></div><button class="btn red sm" data-act="linkUpdateAll">Update'+(C.length>1?' all':'')+'</button></div></div>'; }
+function personModal(rel){ const lbl = {family:"Family", friend:"Friend"}[rel] || "Person";
+  modal('<h3>'+(rel === "family" ? "🏠" : "🤝")+' '+lbl+'</h3><p class="muted small" style="margin-top:0">Link with them in the app using their invite code, or save them as a contact.</p>'+
+    (NET_ON() ? '<div class="card" style="margin-bottom:10px"><div style="font-weight:800">Have an invite code?</div><div class="muted small">From a coach, athlete or parent, to follow a player\'s stats and goals.</div><div class="row" style="gap:8px;margin-top:8px"><input id="invCode" placeholder="ABCD2345" style="flex:1;text-transform:uppercase;letter-spacing:.15em" maxlength="9"><button class="btn red sm" data-act="inviteUse">Connect</button></div></div>' : (LIVE_NET ? '<div class="card" style="margin-bottom:10px"><div class="muted small">Sign in to use an invite code.</div><button class="btn red sm" data-act="signIn" style="margin-top:8px">Sign in</button></div>' : ''))+
+    '<button class="item" data-act="contactEdit" data-rel="'+lbl+'" style="width:100%"><span class="shIco">📇</span><div class="grow"><div style="font-weight:700">Add as a contact</div><div class="muted small">Name, phone, email, social, notes; saved to "'+lbl+'"</div></div>'+I.chev+'</button>'+
+    '<div class="sheetBtns"><button class="btn" data-act="linkOpen">Back</button></div>'); }
+
+/* ----- Contacts: saved in your account (settings/contacts), on every device ----- */
+function contactsDoc(){ const own = (SHARE && SHARE.own) ? SHARE.own : S; own.settings = own.settings || {}; if (!own.settings.contacts || !Array.isArray(own.settings.contacts.list)) own.settings.contacts = {list:[], lists:[]}; if (!Array.isArray(own.settings.contacts.lists)) own.settings.contacts.lists = []; return own.settings.contacts; }
+function contactsAll(){ return contactsDoc().list.slice().sort((a,b) => (b.fav?1:0)-(a.fav?1:0) || String(a.name).localeCompare(String(b.name))); }
+function contactsSave(){ contactsDoc()._ut = Date.now(); persist("settings", "contacts"); cacheLocal(); }
+let CT = {f:"all", q:""};
+function socialUrl(s){ s = String(s||"").trim(); if (/^https?:\/\//i.test(s)) return s; if (/^[\w.-]+\.[a-z]{2,}\//i.test(s)) return "https://"+s; return ""; }
+function vContacts(){ const D = contactsDoc(), L = contactsAll(), lists = D.lists;
+  let rows = L.filter(c => CT.f === "all" ? true : CT.f === "fav" ? c.fav : (c.lists||[]).includes(CT.f));
+  if (CT.q) { const q = CT.q.toLowerCase(); rows = rows.filter(c => [c.name, c.code, c.notes, ...(c.phones||[]), ...(c.emails||[]), ...(c.socials||[]), ...(c.lists||[])].join(" ").toLowerCase().includes(q)); }
+  let h = '<div class="row" style="gap:8px;margin-bottom:10px"><input id="ctQ" placeholder="Search contacts" value="'+esc(CT.q)+'" style="flex:1" autocomplete="off"><button class="btn red sm" data-act="contactEdit">＋ Add</button></div>'+
+    '<div class="chks" style="margin-bottom:10px"><button class="chk sm'+(CT.f==="all"?" on":"")+'" data-act="ctFilter" data-v="all">All ('+L.length+')</button><button class="chk sm'+(CT.f==="fav"?" on":"")+'" data-act="ctFilter" data-v="fav">★ Favorites</button>'+lists.map(l => '<button class="chk sm'+(CT.f===l?" on":"")+'" data-act="ctFilter" data-v="'+esc(l)+'">'+esc(l)+'</button>').join("")+'</div>';
+  if (!L.length) return h+'<div class="card evEmpty"><div class="disp" style="font-size:18px">No contacts yet</div><p class="muted small">Add players, coaches, family and friends with their phone numbers, emails, social media, link codes and notes. Contacts are saved '+(NET_ON() ? 'to your account and show on all your devices' : 'on this device; sign in to keep them in your account')+'.</p><button class="btn red" data-act="contactEdit">＋ Add a contact</button></div>';
+  if (!rows.length) return h+'<div class="card muted small">No contacts match.</div>';
+  return h+'<div class="list">'+rows.map(c => '<button class="item" data-act="contactView" data-id="'+esc(c.id)+'"><span class="av sm">'+esc((c.name||"?")[0].toUpperCase())+'</span><div class="grow" style="min-width:0"><div style="font-weight:700">'+(c.fav ? '<span style="color:#f5b400">★</span> ' : '')+esc(c.name)+'</div><div class="muted small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc([(c.phones||[])[0], (c.emails||[])[0], (c.lists||[]).join(", ")].filter(Boolean).join(" · ") || "No details yet")+'</div></div>'+I.chev+'</button>').join("")+'</div>'+
+    (NET_ON() ? '' : '<p class="muted small">Saved on this device. Sign in to keep your contacts in your account.</p>'); }
+function contactFind(id){ return contactsDoc().list.find(c => c.id === id); }
+function cfRows(k, vals, ph, type){ return '<div class="cfRows" data-k="'+k+'">'+(vals.length ? vals : [""]).map(v => '<input class="cf_'+k+'" type="'+type+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'" autocomplete="off">').join("")+'</div><button class="lnk" data-act="cfAdd" data-k="'+k+'" data-ph="'+esc(ph)+'" data-t="'+type+'">＋ Add another</button>'; }
+function contactEditModal(id, rel){ const c = id ? contactFind(id) : null, x = c || {name:"", code:"", phones:[], emails:[], socials:[], notes:"", lists:rel ? [rel] : []};
+  modal('<h3>'+(c ? 'Edit contact' : 'New contact')+'</h3><input type="hidden" id="cfId" value="'+esc(c ? c.id : "")+'"><input type="hidden" id="cfLists" value="'+esc(JSON.stringify(x.lists||[]))+'">'+
+    '<label class="fld"><span>Name *</span><input id="cfName" maxlength="80" value="'+esc(x.name)+'" placeholder="First and last name" autocomplete="off"></label>'+
+    '<label class="fld"><span>Link code <i class="muted small" style="font-style:normal">(optional)</i></span><input id="cfCode" maxlength="12" value="'+esc(x.code||"")+'" placeholder="Their user, invite or follow code" style="text-transform:uppercase" autocomplete="off"></label>'+
+    '<div class="fld"><span>Phone numbers <i class="muted small" style="font-style:normal">(optional)</i></span>'+cfRows("phone", x.phones||[], "(555) 123-4567", "tel")+'</div>'+
+    '<div class="fld"><span>Emails <i class="muted small" style="font-style:normal">(optional)</i></span>'+cfRows("email", x.emails||[], "name@example.com", "email")+'</div>'+
+    '<div class="fld"><span>Social media <i class="muted small" style="font-style:normal">(optional)</i></span>'+cfRows("social", x.socials||[], "Instagram @name, or a profile link", "text")+'</div>'+
+    '<label class="fld"><span>Notes <i class="muted small" style="font-style:normal">(optional)</i></span><textarea id="cfNotes" rows="3" maxlength="1000" placeholder="Anything to remember">'+esc(x.notes||"")+'</textarea></label>'+
+    ((x.lists||[]).length ? '<p class="muted small" style="margin:0">Lists: '+esc(x.lists.join(", "))+'</p>' : '')+
+    '<div class="sheetBtns"><button class="btn" data-act="'+(c ? 'contactView' : 'close')+'" data-id="'+esc(c ? c.id : "")+'">Cancel</button><button class="btn red" data-act="contactSave">Save</button></div>');
+  setTimeout(() => { const i = $("#cfName"); if (i && !i.value) i.focus(); }, 60); }
+function contactViewModal(id){ const c = contactFind(id); if (!c) { closeModal(); return; }
+  const line = (ico, label, href) => '<a class="item" '+(href ? 'href="'+esc(href)+'" target="_blank" rel="noopener"' : '')+' style="text-decoration:none;color:inherit"><span class="shIco">'+ico+'</span><div class="grow" style="min-width:0;overflow-wrap:anywhere">'+esc(label)+'</div></a>';
+  modal('<div class="row" style="gap:12px;align-items:center;margin-bottom:6px"><span class="av" style="width:52px;height:52px;font-size:22px">'+esc((c.name||"?")[0].toUpperCase())+'</span><div class="grow"><h3 style="margin:0">'+esc(c.name)+'</h3>'+((c.lists||[]).length ? '<div class="muted small">'+esc(c.lists.join(" · "))+'</div>' : '')+'</div><button class="iconbtn" data-act="contactFav" data-id="'+esc(c.id)+'" aria-label="'+(c.fav?'Remove from':'Add to')+' favorites" title="Favorite" style="font-size:24px;color:'+(c.fav?'#f5b400':'inherit')+'">'+(c.fav?'★':'☆')+'</button></div>'+
+    '<div class="list">'+(c.code ? line("🔗", "Link code: "+c.code, "") : '')+(c.phones||[]).map(p => line("📞", p, "tel:"+p.replace(/[^\d+]/g,""))).join("")+(c.emails||[]).map(e => line("✉️", e, "mailto:"+e)).join("")+(c.socials||[]).map(s => line("🌐", s, socialUrl(s))).join("")+(c.notes ? '<div class="item" style="cursor:default;white-space:pre-wrap"><span class="shIco">📝</span><div class="grow">'+esc(c.notes)+'</div></div>' : '')+
+    (!(c.code || (c.phones||[]).length || (c.emails||[]).length || (c.socials||[]).length || c.notes) ? '<div class="muted small" style="padding:8px 0">No details yet. Tap Edit to add some.</div>' : '')+'</div>'+
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="contactShare" data-id="'+esc(c.id)+'">📤 Share</button><button class="btn sm" data-act="contactLists" data-id="'+esc(c.id)+'">🗂 Add to list or group</button>'+(c.code && NET_ON() ? '<button class="btn sm" data-act="contactLink" data-id="'+esc(c.id)+'">🔗 Use link code</button>' : '')+'<button class="btn sm" data-act="contactEdit" data-id="'+esc(c.id)+'">✏️ Edit</button><button class="btn sm ghost" data-act="contactDel" data-id="'+esc(c.id)+'">Delete</button></div>'+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Close</button></div>'); }
+function contactListsModal(id){ const c = contactFind(id); if (!c) return; const D = contactsDoc();
+  modal('<h3>Lists and groups</h3><p class="muted small" style="margin-top:0">Put '+esc(c.name)+' in one or more lists, like Family, Coaches or Carpool.</p><div class="list">'+(D.lists.length ? D.lists.map(l => { const on = (c.lists||[]).includes(l); return '<button class="item" data-act="contactListTog" data-id="'+esc(c.id)+'" data-v="'+esc(l)+'"><span class="shIco">'+(on ? '☑️' : '⬜')+'</span><div class="grow" style="font-weight:700">'+esc(l)+'</div><span class="muted small">'+D.list.filter(x => (x.lists||[]).includes(l)).length+'</span></button>'; }).join("") : '<div class="muted small" style="padding:6px 0">No lists yet.</div>')+'</div>'+
+    '<div class="row" style="gap:8px;margin-top:10px"><input id="ctNewList" maxlength="40" placeholder="New list or group name" style="flex:1"><button class="btn red sm" data-act="contactListNew" data-id="'+esc(c.id)+'">Add</button></div>'+
+    '<div class="sheetBtns"><button class="btn" data-act="contactView" data-id="'+esc(c.id)+'">Done</button></div>'); }
+function contactText(c){ return [c.name, ...(c.phones||[]).map(p => "Phone: "+p), ...(c.emails||[]).map(e => "Email: "+e), ...(c.socials||[]).map(s => "Social: "+s), c.code ? "Link code: "+c.code : "", c.notes ? "Notes: "+c.notes : ""].filter(Boolean).join("\n"); }
+function nickModal(){ modal('<h3>Your nickname</h3><p class="muted small" style="margin-top:0">Your nickname appears on your Home page. Your name appears in chats and when someone looks you up.</p><label class="fld"><span>Nickname</span><input id="nkIn" maxlength="30" placeholder="e.g. Coach D" value="'+esc((AUTH&&AUTH.nick)||"")+'"></label><div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="nickSave">Save</button></div>'); }
+async function nickSave(nk){ nk = String(nk||"").trim().replace(/\s+/g," ").slice(0,30); const tok = await authToken(); if (!tok) throw new Error("Not signed in");
+  const r = await fetch(LIVE_URL+"/auth/v1/user", {method:"PUT", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({data:{nickname:nk}})});
+  const j = await r.json().catch(() => null); if (!r.ok) throw new Error((j && (j.msg||j.message)) || ("Error "+r.status));
+  AUTH.nick = ((j && j.user_metadata)||{}).nickname ?? nk; authSave(); return AUTH.nick; }
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "ctQ") { CT.q = ev.target.value; const pos = ev.target.selectionStart; render(); const i = $("#ctQ"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch(e) {} } } });
+setTimeout(() => linkCheck(), 5000); setInterval(() => linkCheck(), 10*60000);
+
 function teamCard(id, t){
   const s = teamSummary(teamGames(id));
   return '<div class="card tcard"><div class="stripe" style="background:'+teamColor(t)+'"></div>'+
@@ -3015,7 +3125,7 @@ function vAction(){
   const gs = goalsAll().filter(g => g.status !== "archived" && mine.has(pkey(g.owner_uid,g.tid,g.pid))).sort((a,b) => (a.status==="done")-(b.status==="done") || String(a.due_date||"9").localeCompare(String(b.due_date||"9")));
   const who = g => { const i = playerInfo(g.owner_uid, g.tid, g.pid); return '<div class="aWho"><button class="link" data-act="goGoals" data-o="'+esc(g.owner_uid)+'" data-t="'+esc(g.tid)+'" data-p="'+esc(g.pid)+'">'+esc(i.name)+'</button> <span class="muted">· '+esc(i.teamName||"")+'</span></div>'; };
   const unread = NET_ON() ? inboxUnread() : 0;
-  const META = {short:["⚡ Short Term", gs.filter(g=>(g.term||"short")==="short"&&g.status!=="done").length], long:["🏔 Long Term", gs.filter(g=>g.term==="long"&&g.status!=="done").length], msg:["✉️ Messages", unread]};
+  const META = {short:["⚡ Short Term", gs.filter(g=>(g.term||"short")==="short"&&g.status!=="done").length], long:["🏔 Long Term", gs.filter(g=>g.term==="long"&&g.status!=="done").length], msg:["💬 Chat", unread]};
   const sw = k => (ACT_REORDER && k !== "msg") ? '<button class="switch'+(termOn(k)?' on':'')+'" data-act="termTog" data-k="'+k+'" aria-label="Show '+(k==="short"?"Short":"Long")+' Term Goals" title="'+(termOn(k)?'On':'Off')+'"></button>' : '';
   const mover = k => { const i = order.indexOf(k); return ACT_REORDER ? sw(k)+'<span class="aMove"><button class="iconbtn sm" data-act="actMove" data-k="'+k+'" data-d="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>▲</button><button class="iconbtn sm" data-act="actMove" data-k="'+k+'" data-d="1" aria-label="Move down"'+(i===order.length-1?' disabled':'')+'>▼</button></span>' : ''; };
   let h = statusBanner()+'<div class="ttoJump">'+order.filter(k => k === "msg" || termOn(k)).map(k => '<button data-act="jump" data-v="act-'+k+'">'+META[k][0]+(META[k][1]?' <b>'+META[k][1]+'</b>':'')+'</button>').join("")+
@@ -3025,7 +3135,7 @@ function vAction(){
   const goalSec = (term, title, empty) => { const L = gs.filter(g => (g.term||"short") === term);
     return '<div class="sect" id="act-'+term+'"><h2>'+title+'</h2>'+mover(term)+(ms.length && !ACT_REORDER ? '<button class="btn red sm" data-act="goalNew" data-term="'+term+'">＋ New goal</button>' : '')+'</div>'+
       (ACT_REORDER ? '<div class="card muted small">'+L.length+' goal'+(L.length===1?'':'s')+'</div>' : L.length ? goalList(L, g => { const i = playerInfo(g.owner_uid, g.tid, g.pid); return esc(i.name)+(i.teamName ? ' · '+esc(i.teamName) : ''); }) : '<div class="card muted small">'+empty+'</div>'); };
-  const msgSec = () => { let x = '<div class="sect" id="act-msg"><h2>Messages'+(unread ? ' <span class="pill l">'+unread+' unread</span>' : '')+'</h2>'+mover("msg")+(NET_ON() && !ACT_REORDER ? '<button class="btn sm ghost" data-act="goInbox">Open inbox</button><button class="btn red sm" data-act="msgNew">✏️ New</button>' : '')+'</div>';
+  const msgSec = () => { let x = '<div class="sect" id="act-msg"><h2>Chat'+(unread ? ' <span class="pill l">'+unread+' unread</span>' : '')+'</h2>'+mover("msg")+(NET_ON() && !ACT_REORDER ? '<button class="btn sm ghost" data-act="goInbox">Open inbox</button><button class="btn red sm" data-act="msgNew">✏️ New</button>' : '')+'</div>';
     if (ACT_REORDER) return x + '<div class="card muted small">Urgent messages first, then the most recent.</div>';
     if (!NET_ON()) return x + '<div class="card muted small">'+(LIVE_NET ? 'Sign in to send and read messages with your coaches, players, parents and trainers. <button class="btn sm red" data-act="signIn">Sign in</button>' : 'Messages work in the app and on the website when you\'re signed in.')+'</div>';
     inboxLoad(false); const L = (INBOX.list||[]).filter(m => m.box === "in");
@@ -5449,7 +5559,7 @@ function render(fromSnap){
   if (c.v!=="live") { lineupOpen = false; livePage = "track"; benchMore = false; oppMore = false; stopTick(); if (dict && voiceState !== "idle") dict.stop().catch(()=>{}); }
   renderChrome();
   if (viewOnly && !(c.v==='box'||c.v==='player'||c.v==='vplayers'||c.v==='schedule'||c.v==='event')) { stack[stack.length-1] = viewGuard(c); return render(fromSnap); }
-  const V = {schedule:vSchedule, event:vEvent, stats:vStats, more:vMore, action:vAction, inbox:vInbox, orgs:vTeams, org:vOrg, plans:vPlans, admin:vAdmin, manage:vManage, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, thread:vThread, vision:vVision, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
+  const V = {contacts:vContacts, schedule:vSchedule, event:vEvent, stats:vStats, more:vMore, action:vAction, inbox:vInbox, orgs:vTeams, org:vOrg, plans:vPlans, admin:vAdmin, manage:vManage, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, thread:vThread, vision:vVision, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
   syncHash(c);
   $("#view").innerHTML = (SHARE ? '<div class="viewBanner followBanner"><span>👥 <b>'+esc(SHARE.name)+'</b>\'s account · '+esc(roleName(SHARE.role))+(viewOnly ? " (view only)" : "")+'</span><button class="btn sm" data-act="shareExit">Back to my account</button></div>' : FOLLOW ? '<div class="viewBanner followBanner"><span>📡 Following <b>'+esc(FOLLOW.name)+'</b> · '+esc(FOLLOW.code)+' · live</span><button class="btn sm" data-act="exitFollow">Exit</button></div>' : viewOnly ? '<div class="viewBanner">👁 View only · box scores and player stats</div>' : '') + V(c);
   const sep = $("#shotEditPick"); if (sep) { sep.addEventListener("click", shotEditClick); if (sep.scrollIntoView) sep.scrollIntoView({block:"nearest"}); }
@@ -5600,6 +5710,44 @@ document.addEventListener("click", async ev => {
       catch(e) { toast(e.message); } break; }
     case "cRole": { el.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); $("#cRoleV").value = d.v; break; }
     case "goVision": { closeModal(); go("vision", {}); break; }
+
+    case "linkOpen": linkModal(); break;
+    case "linkKind": linkKindModal(d.v); setTimeout(() => { const i = $("#lkCode"); if (i) i.focus(); }, 60); break;
+    case "linkFind": el.disabled = true; await linkFind(d.k, ($("#lkCode")||{}).value); break;
+    case "linkFindCode": await linkFind(d.k, d.v); break;
+    case "linkAdd": { const snap = LINKSNAP && LINKSNAP.code === d.v ? LINKSNAP : null; if (!snap) { toast("Find the code again"); break; } linkImport(snap, d.k); closeModal(); toast("Added "+(snap.name||"it")+" to your app"); render(); break; }
+    case "linkSched": { if (!NET_ON()) { toast("Sign in to add a schedule to yours"); signInModal(null, null, false); break; } el.disabled = true;
+      try { await schPost("sched_follow", {p_code:d.v}); P.follows = [{code:d.v, name:(LINKSNAP||{}).name||d.v, kind:"team"}].concat((P.follows||[]).filter(f => f.code !== d.v)).slice(0,20); savePrefs(); SCH.at = 0; closeModal(); toast("Added to your schedule"); root("schedule"); } catch(e) { el.disabled = false; toast("Couldn't add it: "+e.message); } break; }
+    case "linkUpdate": { const snap = LINKUPD[d.v]; if (!snap) break; linkImport(snap); toast("Updated "+(snap.name||"")); if ($("#modal").innerHTML) linkModal(); render(); break; }
+    case "linkUpdateAll": { const C = Object.keys(LINKUPD); C.forEach(c => linkImport(LINKUPD[c])); toast(C.length > 1 ? "Updated "+C.length+" items" : "Updated"); render(); break; }
+    case "linkCheckNow": el.disabled = true; await linkCheck(true); if ($("#modal").innerHTML) linkModal(); break;
+    case "linkRemove": { const t = S.teams[d.id]; if (!t || !confirm("Remove "+(t.name||"this")+" and its games from your app? The owner's copy isn't changed.")) break;
+      Object.entries(S.games).forEach(([gid, g]) => { if (g && g.teamId === d.id) { delete S.games[gid]; persist("games", gid); } }); delete LINKUPD[(t.linked||{}).code]; delete S.teams[d.id]; persist("teams", d.id); cacheLocal(); linkModal(); render(); break; }
+    case "linkPerson": if (d.v === "player" || d.v === "coach") connectModal(); else personModal(d.v); break;
+    case "contactsGo": closeModal(); go("contacts", {}); break;
+    case "ctFilter": CT.f = d.v; render(); break;
+    case "contactView": contactViewModal(d.id); break;
+    case "contactEdit": contactEditModal(d.id || null, d.rel || null); break;
+    case "cfAdd": { const box = document.querySelector('.cfRows[data-k="'+d.k+'"]'); if (!box) break; const i = document.createElement("input"); i.className = "cf_"+d.k; i.type = d.t || "text"; i.placeholder = d.ph || ""; i.autocomplete = "off"; box.appendChild(i); i.focus(); break; }
+    case "contactSave": { const name = (($("#cfName")||{}).value||"").trim().replace(/\s+/g," "); if (!name) { toast("Enter a name"); $("#cfName").focus(); break; }
+      const vals = k => [...document.querySelectorAll(".cf_"+k)].map(i => i.value.trim()).filter(Boolean).slice(0,10), D = contactsDoc(), id = ($("#cfId")||{}).value;
+      let lists = []; try { lists = JSON.parse(($("#cfLists")||{}).value||"[]"); } catch(e) {}
+      lists.forEach(l => { if (!D.lists.includes(l)) D.lists.push(l); });
+      const x = {name, code:(($("#cfCode")||{}).value||"").trim().toUpperCase(), phones:vals("phone"), emails:vals("email"), socials:vals("social"), notes:(($("#cfNotes")||{}).value||"").trim()};
+      let c = id ? contactFind(id) : null; if (c) Object.assign(c, x, {upd:Date.now()}); else { c = {id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), fav:false, lists, created:Date.now(), ...x}; D.list.push(c); }
+      contactsSave(); contactViewModal(c.id); toast("Contact saved"); render(); break; }
+    case "contactFav": { const c = contactFind(d.id); if (!c) break; c.fav = !c.fav; contactsSave(); contactViewModal(c.id); toast(c.fav ? "Added to favorites" : "Removed from favorites"); render(); break; }
+    case "contactLists": contactListsModal(d.id); break;
+    case "contactListTog": { const c = contactFind(d.id); if (!c) break; const L = c.lists || (c.lists = []), k = L.indexOf(d.v); if (k >= 0) L.splice(k,1); else L.push(d.v); contactsSave(); contactListsModal(c.id); render(); break; }
+    case "contactListNew": { const c = contactFind(d.id), v = (($("#ctNewList")||{}).value||"").trim().replace(/\s+/g," ").slice(0,40); if (!c || !v) { toast("Enter a list name"); break; } const D = contactsDoc(); if (!D.lists.includes(v)) D.lists.push(v); c.lists = c.lists || []; if (!c.lists.includes(v)) c.lists.push(v); contactsSave(); contactListsModal(c.id); render(); break; }
+    case "contactShare": { const c = contactFind(d.id); if (!c) break; const text = contactText(c);
+      if (navigator.share) { try { await navigator.share({title:c.name, text}); } catch(e) {} }
+      else { try { await navigator.clipboard.writeText(text); toast("Contact copied. Paste it into a text or email."); } catch(e) { toast("Couldn't copy"); } } break; }
+    case "contactLink": { const c = contactFind(d.id); if (!c || !c.code) break; const code = c.code.replace(/[^A-Z0-9]/gi,"");
+      if (/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i.test(c.code) && c.code.includes("-")) { linkFind("team", c.code); } else { connectModal(); setTimeout(() => { const i = $("#invCode"); if (i) i.value = code; }, 60); } break; }
+    case "contactDel": { const c = contactFind(d.id); if (!c || !confirm("Delete "+c.name+" from your contacts?")) break; const D = contactsDoc(); D.list = D.list.filter(x => x.id !== c.id); contactsSave(); closeModal(); toast("Contact deleted"); render(); break; }
+    case "nickEdit": nickModal(); setTimeout(() => { const i = $("#nkIn"); if (i) i.focus(); }, 60); break;
+    case "nickSave": { el.disabled = true; try { const n = await nickSave(($("#nkIn")||{}).value); closeModal(); toast(n ? "Saved. Your Home page will say Hi, "+n : "Nickname removed"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "vbTab": VB.tab = d.v; render(); break;
     case "vbNew": vbModal(d.v); break;
     case "vbEdit": { const x = (VB.items||[]).find(y => y.id === d.id); if (x) vbModal(x.kind, x); break; }
@@ -5807,7 +5955,7 @@ document.addEventListener("click", async ev => {
       try { const r = await restApi("rpc/contact_request", {method:"POST", body:JSON.stringify({p_email:em})}); const code = (r && r.code) || (ACCT && ACCT.code) || "", nm = acctName() || "I", enc = encodeURIComponent;
         const body = "Hi,\n\n"+nm+" would like to connect with you on AL Sports Media to send messages.\n\nSign in to the app (or https://alsportsmedia.com/live/) with this email address and you'll see my request under Messages. You can also add me in New message with my email and code: "+code+"\n\nThanks!";
         const href = "mailto:"+enc(em)+"?subject="+enc("Connect with me on AL Sports Media")+"&body="+enc(body);
-        modal('<h3>Connect request saved</h3><p class="small">'+esc(em)+' will see your request under Messages when they sign in with that email.</p><p class="muted small">Let them know by email. Your app opens with the message ready to send.</p><div class="sheetBtns"><button class="btn" data-act="msgBack">Back to message</button><a class="btn red" href="'+href+'" target="_blank" rel="noopener" style="text-decoration:none">✉️ Open email app</a></div>'); }
+        modal('<h3>Connect request saved</h3><p class="small">'+esc(em)+' will see your request under Chat when they sign in with that email.</p><p class="muted small">Let them know by email. Your app opens with the message ready to send.</p><div class="sheetBtns"><button class="btn" data-act="msgBack">Back to message</button><a class="btn red" href="'+href+'" target="_blank" rel="noopener" style="text-decoration:none">✉️ Open email app</a></div>'); }
       catch(e) { toast(e.message); } break; }
     case "msgBack": { const R0 = GRES; GRES = null; if (R0 && R0.kind === "thr") { closeModal(); render(); } else if (MSGC) msgComposeModal(); else closeModal(); break; }
     case "connResp": { const ok = d.v === "1"; INBOX.reqs = (INBOX.reqs||[]).filter(x => x.id !== d.id); render(); try { await restApi("rpc/contact_respond", {method:"POST", body:JSON.stringify({p_id:d.id, p_accept:ok})}); INBOX.contacts = null; toast(ok ? "Connected: you can message each other now" : "Request declined"); } catch(e) { toast(e.message); } break; }
