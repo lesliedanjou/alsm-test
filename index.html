@@ -461,7 +461,13 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .sect h2{display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:.06em;color:#e6e6ea}
 .sect h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--red2);flex:none}
 .dHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 2px 4px;justify-content:space-between}
-.dHi{min-width:0}.dDate{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.dHi h2{font-size:26px;margin:2px 0 0}
+.dHi{min-width:0}.dHi h2{display:flex;align-items:center;gap:10px}.dAv{width:44px;height:44px;font-size:0}
+.acAv{width:56px;height:56px;font-size:22px;cursor:pointer;position:relative;padding:0}.acCam{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;color:var(--text)}
+.hPics{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 10px;margin:-4px 0 8px;-webkit-overflow-scrolling:touch}
+.hPic{flex:0 0 auto;width:min(78vw,340px);aspect-ratio:4/3;border-radius:16px;border:1px solid var(--line);background:var(--panel2) center/cover no-repeat;scroll-snap-align:start;cursor:pointer;padding:0}
+.hPicAdd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-style:dashed;color:var(--muted);width:min(48vw,200px)}.hPicAdd span{font-size:28px}.hPicAdd b{font-size:13px;color:var(--text);text-align:center;padding:0 10px}.hPicAdd i{font-style:normal;font-size:12px}
+.hPics:has(.hPic:only-child) .hPicAdd{width:100%;aspect-ratio:auto;min-height:96px;flex-direction:row;gap:10px}
+.hPicBig{display:flex;justify-content:center}.hPicBig img{max-width:100%;max-height:70vh;border-radius:14px}.dDate{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.dHi h2{font-size:26px;margin:2px 0 0}
 .dActs{display:flex;gap:6px;align-items:center}.dGear{width:56px;height:56px;font-size:38px;line-height:1;border-radius:16px}
 .lkHead{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 8px}
 .lkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
@@ -1491,7 +1497,7 @@ async function authApi(path, body, token){
   if (!r.ok) throw new Error((j && (j.msg || j.error_description || j.message || j.error)) || ("Sign-in error "+r.status));
   return j;
 }
-function authSet(j){ AUTH = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + ((j.expires_in||3600) - 60)*1000, uid:(j.user||{}).id || (AUTH||{}).uid, email:(j.user||{}).email || (AUTH||{}).email, phone:(j.user||{}).phone || (AUTH||{}).phone || "", hasPw:(AUTH||{}).hasPw || false, since:(AUTH||{}).since || Date.now(), name:j.user ? ((j.user.user_metadata||{}).full_name||"") : ((AUTH||{}).name||""), nick:j.user ? ((j.user.user_metadata||{}).nickname||"") : ((AUTH||{}).nick||"")}; authSave(); }
+function authSet(j){ AUTH = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + ((j.expires_in||3600) - 60)*1000, uid:(j.user||{}).id || (AUTH||{}).uid, email:(j.user||{}).email || (AUTH||{}).email, phone:(j.user||{}).phone || (AUTH||{}).phone || "", hasPw:(AUTH||{}).hasPw || false, since:(AUTH||{}).since || Date.now(), name:j.user ? ((j.user.user_metadata||{}).full_name||"") : ((AUTH||{}).name||""), nick:j.user ? ((j.user.user_metadata||{}).nickname||"") : ((AUTH||{}).nick||""), avatar:j.user ? ((j.user.user_metadata||{}).avatar_url||"") : ((AUTH||{}).avatar||""), avatarPath:j.user ? ((j.user.user_metadata||{}).avatar_path||"") : ((AUTH||{}).avatarPath||"")}; authSave(); }
 function acctName(){ return AUTH ? ((AUTH.name||"").trim() || (AUTH.email||"").split("@")[0] || phoneShow(AUTH.phone)) : ""; }
 function phoneE164(v){ v = String(v||"").trim(); const plus = v.startsWith("+"); const d = v.replace(/\D/g,""); if (!plus && d.length === 10) return "+1"+d; if (!plus && d.length === 11 && d[0] === "1") return "+"+d; if (plus && d.length >= 8 && d.length <= 15) return "+"+d; return null; }
 function phoneShow(p){ const d = String(p||"").replace(/\D/g,""); if (d.length === 11 && d[0] === "1") return "("+d.slice(1,4)+") "+d.slice(4,7)+"-"+d.slice(7); return d ? "+"+d : ""; }
@@ -1624,7 +1630,7 @@ function accountCard(){
   if (!AUTH) return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:700">Not signed in</div><div class="muted small">Your stats are saved on this device. Sign in (free, optional) to keep them in the cloud and on all your devices.</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="signIn">Sign in</button><button class="btn red sm" data-act="signUp">Create account</button></div></div></div>';
   const when = SYNC.lastAt ? new Date(SYNC.lastAt).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "";
   if (MEM.list === null) { MEM.list = []; setTimeout(memLoad, 0); }
-  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="av" style="background:var(--red);border-color:transparent">'+esc((acctName()||"?")[0].toUpperCase())+'</div><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="small" style="margin:2px 0 4px"><b>Nickname:</b> '+(AUTH.nick ? esc(AUTH.nick) : '<span class="muted">none</span>')+' <button class="btn sm ghost" data-act="nickEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.nick ? 'Change' : 'Add')+'</button><div class="muted small">Shown on your Home page. Your name is shown in messages and when someone looks you up.</div></div><div class="muted small">'+esc([AUTH.email||"", AUTH.phone ? "📱 "+phoneShow(AUTH.phone) : ""].filter(Boolean).join(" · "))+'</div>'+
+  return '<div class="card acctCard"><div class="row" style="gap:12px;flex-wrap:wrap"><button class="av acAv" data-act="avatarPick" title="'+(AUTH.avatar ? 'Change' : 'Add')+' your profile picture" aria-label="'+(AUTH.avatar ? 'Change' : 'Add')+' your profile picture" style="background-color:var(--red);border-color:transparent;'+(AUTH.avatar ? 'background-image:url('+esc(AUTH.avatar)+');background-size:cover;background-position:center;color:transparent' : '')+'">'+esc((acctName()||"?")[0].toUpperCase())+'<i class="acCam">📷</i></button><div class="grow"><div style="font-weight:700">'+esc(AUTH.name ? AUTH.name : "Add your name")+' <button class="btn sm ghost" data-act="nameEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.name ? 'Change' : 'Add')+'</button></div><div class="small" style="margin:2px 0 4px"><b>Nickname:</b> '+(AUTH.nick ? esc(AUTH.nick) : '<span class="muted">none</span>')+' <button class="btn sm ghost" data-act="nickEdit" style="padding:2px 8px;min-height:0">✏️ '+(AUTH.nick ? 'Change' : 'Add')+'</button><div class="muted small">Shown on your Home page. Your name is shown in messages and when someone looks you up.</div></div><div class="muted small">'+esc([AUTH.email||"", AUTH.phone ? "📱 "+phoneShow(AUTH.phone) : ""].filter(Boolean).join(" · "))+'</div><div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 2px"><button class="btn sm" data-act="avatarPick">📷 '+(AUTH.avatar ? 'Change profile picture' : 'Add a profile picture')+'</button>'+(AUTH.avatar ? '<button class="btn sm ghost" data-act="avatarRemove">Remove</button>' : '')+'</div>'+
     '<div class="acctPlan"><b>Plan</b><span class="planBox">'+esc(PLAN_NAMES[planNow()])+'</span></div>'+userCodeLine()+
     '<div class="acctRole"><b>Your role:</b> <span>'+esc(roleName(myRole()))+'</span></div>'+
     '<div class="muted small">'+(SYNC.err ? '⚠️ Not synced: '+esc(SYNC.err) : SYNC.q.size ? 'Saving to the cloud…' : '☁️ Synced'+(when ? ' · '+when : ''))+'</div></div></div>'+
@@ -2024,8 +2030,8 @@ function dashboardHtml(){
   if (NET_ON()) { connLoad(false); goalsLoad(false); }
   const ms = myPlayers(), pend = (CONN.list||[]).filter(c => c.can_approve), tt = todayTasks();
   const nm = AUTH ? (String(AUTH.nick||"").trim() || acctName()) : "";
-  let h = '<div class="dHead"><div class="dHi"><div class="dDate">'+new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"})+'</div><h2 class="disp">'+(nm ? 'Hi, '+esc(nm) : 'Your dashboard')+'</h2></div>'+
-    '<div class="dActs"><button class="btn sm vbBtnSm" data-act="goVision">🌟 Vision</button><button class="btn sm lkBtn" data-act="linkOpen">🔗 Link</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 Goal</button>' : '')+'<button class="iconbtn dGear" data-act="dashCust" aria-label="Customize dashboard" title="Customize dashboard">⚙︎</button></div></div>';
+  let h = '<div class="dHead"><div class="dHi"><div class="dDate">'+new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"})+'</div><h2 class="disp">'+(AUTH && AUTH.avatar ? '<span class="av dAv"'+avStyle()+'>·</span>' : '')+(nm ? 'Hi, '+esc(nm) : 'Your dashboard')+'</h2></div>'+
+    '<div class="dActs"><button class="btn sm vbBtnSm" data-act="goVision">🌟 Vision</button><button class="btn sm lkBtn" data-act="linkOpen">🔗 Link</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 Goal</button>' : '')+'<button class="iconbtn dGear" data-act="dashCust" aria-label="Customize dashboard" title="Customize dashboard">⚙︎</button></div></div>'+homePicsHtml();
   if (pend.length) h += '<div class="card dPend"><div style="font-weight:800;margin-bottom:6px">Waiting for your approval</div>'+pend.map(c => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap"><div class="grow small"><b>'+esc(personName(c))+'</b>'+(c.name ? ' <span class="muted">('+esc(c.email)+')</span>' : '')+' wants to connect as <b>'+esc(ROLE_NAME[c.role])+'</b>'+(c.label?' ('+esc(c.label)+')':'')+' with '+esc(c.player_name||"a player")+'</div><button class="btn sm red" data-act="linkOk" data-id="'+c.id+'">Approve</button><button class="btn sm" data-act="linkNo" data-id="'+c.id+'">Decline</button></div>').join("")+'</div>';
   const cfg = dashCfg(), tid = dashTeam(), W = {};
   let sbar = ''; if (tid && (cfg.show.recent || cfg.show.season)) { const pk = dashPick(tid); if (pk.seasons.length) sbar = '<div class="lsPick dSeasonBar">'+dashSeasonSel(tid, pk)+'</div>'; }
@@ -2566,7 +2572,7 @@ function wMessages(){ if (!NET_ON()) return ''; inboxLoad(false); const L = (INB
     ((urgent.length || recent.length) ? '<div class="card mList">'+urgent.concat(recent).map(msgRow).join("")+'</div>' : '<div class="card muted small">'+(INBOX.at ? 'No messages yet. <button class="btn sm" data-act="msgNew">✏️ New message</button>' : 'Loading…')+'</div>'); }
 function acctBtn(){
   if (FOLLOW) return "";
-  if (AUTH) return '<button class="acctBtn in" data-act="acctMenu" aria-label="Your account"><span class="av">'+esc((acctName()||"?")[0].toUpperCase())+'</span></button>';
+  if (AUTH) return '<button class="acctBtn in" data-act="acctMenu" aria-label="Your account"><span class="av"'+avStyle()+'>'+esc((acctName()||"?")[0].toUpperCase())+'</span></button>';
   return '<button class="acctBtn" data-act="signIn" aria-label="Sign in or create an account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span></button>';
 }
 function acctMenuItems(item){ // shared by both Game Menus
@@ -2842,7 +2848,7 @@ function vStats(){ const live = liveGames(), teams = Object.entries(S.teams);
 // More tab
 function vMore(){ const it = (act, ico, l, sub, extra) => '<button class="item" data-act="'+act+'"'+(extra||'')+'><span class="shIco">'+ico+'</span><div class="grow"><div style="font-weight:700">'+l+'</div>'+(sub ? '<div class="muted small">'+sub+'</div>' : '')+'</div>'+I.chev+'</button>';
   let h = statusBanner()+'<div class="list moreList">';
-  h += AUTH ? it("acctMenu", '<span class="av">'+esc((acctName()||"?")[0].toUpperCase())+'</span>', esc(acctName()), 'Account · '+esc(AUTH.email||"")+' · '+PLAN_NAMES[planNow()]+' plan') : it("signIn", "👤", "Sign in", "Save your stats and RSVP to your teams' events");
+  h += AUTH ? it("acctMenu", '<span class="av"'+avStyle()+'>'+esc((acctName()||"?")[0].toUpperCase())+'</span>', esc(acctName()), 'Account · '+esc(AUTH.email||"")+' · '+PLAN_NAMES[planNow()]+' plan') : it("signIn", "👤", "Sign in", "Save your stats and RSVP to your teams' events");
   h += it("goInbox", "💬", "Chat", inboxUnread() ? inboxUnread()+" unread" : "Chat with your team, coaches and families");
   if (LIVE_NET && !FOLLOW) h += it("root", "👥", "Manage", canManageAccts() ? "People, shared accounts and access levels" : "Add people to your account (Team plans and up)", ' data-v="manage"');
   if (ACCT.admin) h += it("acctManage", "⭐", "Super account", "Payments, accounts and limits", ' data-v="admin"');
@@ -3007,6 +3013,45 @@ function contactsFromFile(){ const f = document.createElement("input"); f.type =
     if (!L.length) { toast("No contacts found in that file. Use a .vcf (vCard) file."); return; } contactsImportReview(L); };
   f.click(); }
 document.addEventListener("input", ev => { if (ev.target && ev.target.id === "ctImpQ" && CT_IMP) { CT_IMP.q = ev.target.value; const pos = ev.target.selectionStart; contactsImportRender(); const i = $("#ctImpQ"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch(e) {} } } });
+
+
+/* ----- 3.23: photos. Profile picture (avatar) and up to 5 Home page photos, stored in Supabase Storage (bucket user-media, folder = your user id) ----- */
+const MEDIA_BUCKET = "user-media", HOME_PICS_MAX = 5;
+function mediaUrl(path){ return LIVE_URL+"/storage/v1/object/public/"+MEDIA_BUCKET+"/"+path.split("/").map(encodeURIComponent).join("/"); }
+function avStyle(){ return AUTH && AUTH.avatar ? ' style="background-image:url('+esc(AUTH.avatar)+');background-size:cover;background-position:center;color:transparent"' : ''; }
+function imgPick(cb){ const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = () => { if (f.files && f.files[0]) cb(f.files[0]); }; f.click(); }
+async function imgShrink(file, max, square){ const url = URL.createObjectURL(file);
+  try { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That file isn't a picture this device can open")); i.src = url; });
+    let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight; if (square) { const m = Math.min(sw, sh); sx = (sw - m)/2; sy = (sh - m)/2; sw = sh = m; }
+    const k = Math.min(1, max / Math.max(sw, sh)), c = document.createElement("canvas"); c.width = Math.round(sw*k); c.height = Math.round(sh*k);
+    const x = c.getContext("2d"); x.fillStyle = "#ffffff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.84)); } finally { URL.revokeObjectURL(url); } }
+async function mediaUpload(blob, kind){ const tok = await authToken(); if (!tok || !AUTH) throw new Error("Sign in first");
+  const path = AUTH.uid+"/"+kind+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+".jpg";
+  const r = await fetch(LIVE_URL+"/storage/v1/object/"+MEDIA_BUCKET+"/"+path, {method:"POST", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"image/jpeg", "cache-control":"31536000", "x-upsert":"false"}, body:blob});
+  if (!r.ok) { const j = await r.json().catch(() => null); throw new Error((j && (j.message || j.error)) || ("Upload failed ("+r.status+")")); }
+  return {path, url:mediaUrl(path)}; }
+async function mediaDelete(path){ if (!path) return; try { const tok = await authToken(); await fetch(LIVE_URL+"/storage/v1/object/"+MEDIA_BUCKET, {method:"DELETE", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({prefixes:[path]})}); } catch(e) {} }
+async function avatarSet(file){ if (!NET_ON()) { toast("Sign in to add a profile picture"); signInModal(null, null, false); return; }
+  toast("Uploading your picture…");
+  try { const blob = await imgShrink(file, 512, true), up = await mediaUpload(blob, "avatar"), old = AUTH.avatarPath, tok = await authToken();
+    const r = await fetch(LIVE_URL+"/auth/v1/user", {method:"PUT", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({data:{avatar_url:up.url, avatar_path:up.path}})});
+    if (!r.ok) throw new Error("Couldn't save it to your account");
+    AUTH.avatar = up.url; AUTH.avatarPath = up.path; authSave(); mediaDelete(old); toast("Profile picture saved"); render(); if (document.querySelector("#modal .acctCard")) { closeModal(); document.querySelector('[data-act="acctMenu"]') && document.querySelector('[data-act="acctMenu"]').click(); } }
+  catch(e) { toast("Couldn't upload: "+e.message); } }
+async function avatarRemove(){ if (!AUTH || !AUTH.avatar || !confirm("Remove your profile picture?")) return; const old = AUTH.avatarPath;
+  try { const tok = await authToken(); await fetch(LIVE_URL+"/auth/v1/user", {method:"PUT", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({data:{avatar_url:"", avatar_path:""}})}); } catch(e) {}
+  AUTH.avatar = ""; AUTH.avatarPath = ""; authSave(); mediaDelete(old); closeModal(); toast("Profile picture removed"); render(); }
+function homePics(){ const s = S.settings = S.settings || {}; if (!s.homepics || !Array.isArray(s.homepics.list)) s.homepics = {list:[]}; return s.homepics; }
+function homePicsHtml(){ if (FOLLOW || SHARE) return ""; const L = homePics().list;
+  if (!L.length && !NET_ON()) return "";
+  return '<div class="hPics">'+L.map((p, i) => '<button class="hPic" data-act="hPicView" data-i="'+i+'" style="background-image:url('+esc(p.url)+')" aria-label="Photo '+(i+1)+'"></button>').join("")+
+    (L.length < HOME_PICS_MAX ? '<button class="hPic hPicAdd" data-act="hPicAdd"><span>📷</span><b>'+(L.length ? 'Add photo' : 'Add photos to your Home page')+'</b><i>'+L.length+' of '+HOME_PICS_MAX+'</i></button>' : '')+'</div>'; }
+async function homePicAdd(file){ if (!NET_ON()) { toast("Sign in to add photos"); signInModal(null, null, false); return; } const H = homePics(); if (H.list.length >= HOME_PICS_MAX) { toast("You can have up to "+HOME_PICS_MAX+" photos"); return; }
+  toast("Uploading photo…"); try { const blob = await imgShrink(file, 1600, false), up = await mediaUpload(blob, "home"); H.list.push({url:up.url, path:up.path, at:Date.now()}); H._ut = Date.now(); persist("settings", "homepics"); cacheLocal(); toast("Photo added"); render(); }
+  catch(e) { toast("Couldn't upload: "+e.message); } }
+function homePicView(i){ const L = homePics().list, p = L[i]; if (!p) return;
+  modal('<div class="hPicBig"><img src="'+esc(p.url)+'" alt="Photo '+(i+1)+'"></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">'+(i > 0 ? '<button class="btn sm" data-act="hPicMove" data-i="'+i+'" data-v="-1">◀ Move left</button>' : '')+(i < L.length-1 ? '<button class="btn sm" data-act="hPicMove" data-i="'+i+'" data-v="1">Move right ▶</button>' : '')+'<button class="btn sm" data-act="hPicReplace" data-i="'+i+'">🔄 Replace</button><button class="btn sm ghost" data-act="hPicDel" data-i="'+i+'">Delete</button></div><div class="sheetBtns"><button class="btn" data-act="close">Close</button></div>'); }
 
 function nickModal(){ modal('<h3>Your nickname</h3><p class="muted small" style="margin-top:0">Your nickname appears on your Home page. Your name appears in chats and when someone looks you up.</p><label class="fld"><span>Nickname</span><input id="nkIn" maxlength="30" placeholder="e.g. Coach D" value="'+esc((AUTH&&AUTH.nick)||"")+'"></label><div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="nickSave">Save</button></div>'); }
 async function nickSave(nk){ nk = String(nk||"").trim().replace(/\s+/g," ").slice(0,30); const tok = await authToken(); if (!tok) throw new Error("Not signed in");
@@ -5894,6 +5939,13 @@ document.addEventListener("click", async ev => {
       CT_IMP = null; contactsSave(); closeModal(); toast("Added "+add.length+" contact"+(add.length === 1 ? "" : "s")); if (cur().v !== "contacts") go("contacts", {}); else render(); break; }
     case "hlOpen": ev.preventDefault(); hlPlayer(d.u, d.t); break;
     case "hlClose": closeModal(); break;
+    case "avatarPick": imgPick(f => avatarSet(f)); break;
+    case "avatarRemove": await avatarRemove(); break;
+    case "hPicAdd": imgPick(f => homePicAdd(f)); break;
+    case "hPicView": homePicView(+d.i); break;
+    case "hPicMove": { const L = homePics().list, i = +d.i, j = i + (+d.v); if (!L[i] || !L[j]) break; [L[i], L[j]] = [L[j], L[i]]; homePics()._ut = Date.now(); persist("settings", "homepics"); cacheLocal(); homePicView(j); render(); break; }
+    case "hPicReplace": { const i = +d.i; imgPick(async f => { const H = homePics(), old = H.list[i]; if (!old) return; toast("Uploading photo…"); try { const blob = await imgShrink(f, 1600, false), up = await mediaUpload(blob, "home"); H.list[i] = {url:up.url, path:up.path, at:Date.now()}; H._ut = Date.now(); persist("settings", "homepics"); cacheLocal(); mediaDelete(old.path); closeModal(); toast("Photo replaced"); render(); } catch(e) { toast("Couldn't upload: "+e.message); } }); break; }
+    case "hPicDel": { const H = homePics(), p = H.list[+d.i]; if (!p || !confirm("Delete this photo from your Home page?")) break; H.list.splice(+d.i, 1); H._ut = Date.now(); persist("settings", "homepics"); cacheLocal(); mediaDelete(p.path); closeModal(); toast("Photo deleted"); render(); break; }
     case "nickEdit": nickModal(); setTimeout(() => { const i = $("#nkIn"); if (i) i.focus(); }, 60); break;
     case "nickSave": { el.disabled = true; try { const n = await nickSave(($("#nkIn")||{}).value); closeModal(); toast(n ? "Saved. Your Home page will say Hi, "+n : "Nickname removed"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "vbTab": VB.tab = d.v; render(); break;
