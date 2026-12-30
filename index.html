@@ -1340,7 +1340,7 @@ function highlightsBlock(gid){ if (!LIVE_NET) return ''; const c = HL[gid]; if (
   const L = (c && c.list) || [];
   return '<div class="card hlCard"><div class="row" style="gap:8px;align-items:center"><h3 class="grow" style="margin:0">🎬 Highlights'+(L.length ? ' <span class="muted small">('+L.length+')</span>' : '')+'</h3>'+
     (AUTH ? '<button class="btn sm red" data-act="hlAdd" data-gid="'+esc(gid)+'">＋ Add highlight</button>' : '')+'</div>'+
-    (L.length ? '<div class="hlList">'+L.map(h => '<div class="hlRow"><a href="'+esc(h.url)+'" target="_blank" rel="noopener noreferrer" class="grow hlA">'+hlIco(h.url)+'<span class="hlT"><b>'+esc(h.label || glHost(h.url) || "Highlight")+'</b><span class="muted small">'+(h.is_public === false ? '🔒 Private · ' : '')+esc(glHost(h.url))+(h.added_name ? ' · added by '+esc(h.added_name) : '')+'</span></span></a>'+
+    (L.length ? '<div class="hlList">'+L.map(h => '<div class="hlRow"><a href="'+esc(h.url)+'" target="_blank" rel="noopener noreferrer" class="grow hlA" data-act="hlOpen" data-u="'+esc(h.url)+'" data-t="'+esc(h.label||"")+'">'+hlIco(h.url)+'<span class="hlT"><b>'+esc(h.label || glHost(h.url) || "Highlight")+'</b><span class="muted small">'+(h.is_public === false ? '🔒 Private · ' : '')+esc(glHost(h.url))+(h.added_name ? ' · added by '+esc(h.added_name) : '')+'</span></span></a>'+
         (h.can_delete || h.mine ? '<button class="iconbtn" data-act="hlVis" data-id="'+esc(h.id)+'" data-gid="'+esc(gid)+'" data-v="'+(h.is_public === false ? 1 : 0)+'" title="'+(h.is_public === false ? 'Private: tap to make it public' : 'Public: tap to make it private')+'" aria-label="Change who can see it">'+(h.is_public === false ? '🔒' : '🌐')+'</button>' : '')+
         (!h.mine && AUTH ? '<button class="iconbtn" data-act="repOpen" data-kind="highlight" data-ref="'+esc(h.id)+'" data-about="" data-ex="'+esc(h.url)+'" title="Report" aria-label="Report">🚩</button>' : '')+
         (h.can_delete || h.mine ? '<button class="iconbtn" data-act="hlDel" data-id="'+esc(h.id)+'" data-gid="'+esc(gid)+'" aria-label="Remove highlight" title="Remove">✕</button>' : '')+'</div>').join("")+'</div>'
@@ -3064,11 +3064,28 @@ function vbDate(t){ return t ? new Date(t).toLocaleDateString([], {month:"short"
 function ytId(u){ try { const x = new URL(u), h = x.hostname.replace(/^(www\.|m\.|music\.)/, ""); let id = "";
     if (h === "youtu.be") id = x.pathname.slice(1).split("/")[0]; else if (/(^|\.)youtube(-nocookie)?\.com$/.test(h)) id = x.searchParams.get("v") || (x.pathname.match(/^\/(shorts|embed|live|v)\/([^\/?#]+)/) || [])[2] || "";
     return /^[\w-]{6,20}$/.test(id) ? id : ""; } catch(e) { return ""; } }
+function vidInfo(u){ let x; try { x = new URL(u); } catch(e) { return {name:"the web", embed:""}; } const h = x.hostname.replace(/^(www\.|m\.)/, ""), p = x.pathname;
+  const NM = {"youtube.com":"YouTube","youtu.be":"YouTube","music.youtube.com":"YouTube","vimeo.com":"Vimeo","player.vimeo.com":"Vimeo","tiktok.com":"TikTok","instagram.com":"Instagram","hudl.com":"Hudl","facebook.com":"Facebook","fb.watch":"Facebook","x.com":"X","twitter.com":"X","drive.google.com":"Google Drive","dropbox.com":"Dropbox","streamable.com":"Streamable"};
+  const name = NM[h] || h, yt = ytId(u); let m;
+  if (yt) return {name, embed:"https://www.youtube-nocookie.com/embed/"+yt+"?autoplay=1&playsinline=1&rel=0&modestbranding=1", tall:/\/shorts\//.test(p)};
+  if (/vimeo\.com$/.test(h) && (m = p.match(/(?:video\/)?(\d{5,})/))) return {name, embed:"https://player.vimeo.com/video/"+m[1]+"?autoplay=1&playsinline=1"};
+  if (h === "tiktok.com" && (m = p.match(/\/video\/(\d+)/))) return {name, embed:"https://www.tiktok.com/embed/v2/"+m[1], tall:true};
+  if (h === "instagram.com" && (m = p.match(/^\/(p|reel|reels|tv)\/([\w-]+)/))) return {name, embed:"https://www.instagram.com/"+(m[1] === "reels" ? "reel" : m[1])+"/"+m[2]+"/embed", tall:true};
+  if (h === "streamable.com" && (m = p.match(/^\/(?:e\/)?(\w+)/))) return {name, embed:"https://streamable.com/e/"+m[1]+"?autoplay=1"};
+  if (h === "drive.google.com" && (m = p.match(/\/file\/d\/([\w-]+)/))) return {name, embed:"https://drive.google.com/file/d/"+m[1]+"/preview"};
+  if (/\.(mp4|m4v|mov|webm)$/i.test(p)) return {name, file:u};
+  return {name, embed:""}; }
+function hlPlayer(u, title){ const V = vidInfo(u), box = 'width:min(100%,'+(V.tall ? '360px' : '900px')+');aspect-ratio:'+(V.tall ? '9/16' : '16/9')+';max-height:70vh;margin:0 auto;border-radius:14px;overflow:hidden;background:#000';
+  const media = V.file ? '<div style="'+box+'"><video src="'+esc(V.file)+'" controls autoplay playsinline style="width:100%;height:100%;display:block;background:#000"></video></div>'
+    : V.embed ? '<div style="'+box+'"><iframe src="'+esc(V.embed)+'" title="'+esc(title||"Highlight")+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:block"></iframe></div>'
+    : '<div class="card" style="text-align:center;padding:24px"><div style="font-size:34px">🎬</div><p class="muted" style="margin:6px 0 0">'+esc(V.name)+' videos can\'t play inside the app. Open it on '+esc(V.name)+' instead.</p></div>';
+  modal('<h3 style="margin-bottom:10px">🎬 '+esc(title || "Highlight")+'</h3>'+media+'<div class="sheetBtns"><button class="btn" data-act="hlClose">Close</button><a class="btn red" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(V.name)+' ↗</a></div>');
+  const sh = document.querySelector("#modal .sheet"); if (sh) sh.style.maxWidth = V.tall ? "440px" : "960px"; }
 function hlIco(u){ const id = ytId(u); return id ? '<span class="hlThumb" style="background-image:url(https://i.ytimg.com/vi/'+id+'/mqdefault.jpg)"><i>▶</i></span>' : '<span class="hlPlay">▶</span>'; }
 function vbItemsHTML(L, tab, own){
   const it = L.filter(x => x.kind === tab);
   if (tab === "video") return it.length ? '<div class="card">'+it.map(x => { const d = x.data||{}, u = glUrl(d.url);
-      return '<div class="hlRow"><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" class="grow hlA">'+hlIco(u)+'<span class="hlT"><b>'+esc(x.title || glHost(u) || "Highlight")+'</b><span class="muted small">'+(d.game ? esc(d.game)+' · ' : '')+esc(glHost(u))+' · '+vbDate(x.created_at)+'</span>'+(d.note ? '<span class="small vbNoteLine">'+esc(d.note)+'</span>' : '')+'</span></a>'+
+      return '<div class="hlRow"><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" class="grow hlA" data-act="hlOpen" data-u="'+esc(u)+'" data-t="'+esc(x.title||"")+'">'+hlIco(u)+'<span class="hlT"><b>'+esc(x.title || glHost(u) || "Highlight")+'</b><span class="muted small">'+(d.game ? esc(d.game)+' · ' : '')+esc(glHost(u))+' · '+vbDate(x.created_at)+'</span>'+(d.note ? '<span class="small vbNoteLine">'+esc(d.note)+'</span>' : '')+'</span></a>'+
         (own ? visBadge(x.visibility)+'<button class="iconbtn" data-act="vbEdit" data-id="'+esc(x.id)+'" aria-label="Edit">✏️</button>' : '')+'</div>'; }).join("")+'</div>'
     : '<div class="card muted small">'+(own ? 'Add links to your highlight videos (YouTube, Hudl, Instagram…). Keep them private, share them with your team, or make them public.' : 'Nothing shared here yet.')+'</div>';
   if (tab === "note") return it.length ? it.map(x => { const d = x.data||{};
@@ -5875,6 +5892,8 @@ document.addEventListener("click", async ev => {
     case "ctImpSave": { if (!CT_IMP) break; const D = contactsDoc(), add = CT_IMP.list.filter(x => x.on);
       add.forEach(x => D.list.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), fav:false, lists:[], created:Date.now(), name:x.name.slice(0,80), code:"", phones:(x.phones||[]).slice(0,10), emails:(x.emails||[]).slice(0,10), socials:(x.socials||[]).slice(0,10), notes:String(x.notes||"").slice(0,1000)}));
       CT_IMP = null; contactsSave(); closeModal(); toast("Added "+add.length+" contact"+(add.length === 1 ? "" : "s")); if (cur().v !== "contacts") go("contacts", {}); else render(); break; }
+    case "hlOpen": ev.preventDefault(); hlPlayer(d.u, d.t); break;
+    case "hlClose": closeModal(); break;
     case "nickEdit": nickModal(); setTimeout(() => { const i = $("#nkIn"); if (i) i.focus(); }, 60); break;
     case "nickSave": { el.disabled = true; try { const n = await nickSave(($("#nkIn")||{}).value); closeModal(); toast(n ? "Saved. Your Home page will say Hi, "+n : "Nickname removed"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "vbTab": VB.tab = d.v; render(); break;
