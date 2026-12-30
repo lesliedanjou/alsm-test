@@ -468,6 +468,7 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .hPicAdd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-style:dashed;color:var(--muted);width:min(48vw,200px)}.hPicAdd span{font-size:28px}.hPicAdd b{font-size:13px;color:var(--text);text-align:center;padding:0 10px}.hPicAdd i{font-style:normal;font-size:12px}
 .hPics:has(.hPic:only-child) .hPicAdd{width:100%;aspect-ratio:auto;min-height:96px;flex-direction:row;gap:10px}
 .mRules{margin:-4px 0 12px}.mRules a{color:inherit;text-decoration:underline}
+.crWrap{display:flex;justify-content:center}#crCv{width:min(100%,340px);aspect-ratio:1;border-radius:16px;touch-action:none;cursor:grab;background:#000}#crCv:active{cursor:grabbing}
 .hPicBig{display:flex;justify-content:center}.hPicBig img{max-width:100%;max-height:70vh;border-radius:14px}.dDate{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.dHi h2{font-size:26px;margin:2px 0 0}
 .dActs{display:flex;gap:6px;align-items:center}.dGear{width:56px;height:56px;font-size:38px;line-height:1;border-radius:16px}
 .lkHead{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 8px}
@@ -3035,7 +3036,7 @@ async function mediaUpload(blob, kind){ const tok = await authToken(); if (!tok 
 async function mediaDelete(path){ if (!path) return; try { const tok = await authToken(); await fetch(LIVE_URL+"/storage/v1/object/"+MEDIA_BUCKET, {method:"DELETE", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({prefixes:[path]})}); } catch(e) {} }
 async function avatarSet(file){ if (!NET_ON()) { toast("Sign in to add a profile picture"); signInModal(null, null, false); return; }
   toast("Uploading your picture…");
-  try { const blob = await imgShrink(file, 512, true), up = await mediaUpload(blob, "avatar"), old = AUTH.avatarPath, tok = await authToken();
+  try { const blob = file.__crop ? file : await imgShrink(file, 512, true), up = await mediaUpload(blob, "avatar"), old = AUTH.avatarPath, tok = await authToken();
     const r = await fetch(LIVE_URL+"/auth/v1/user", {method:"PUT", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({data:{avatar_url:up.url, avatar_path:up.path}})});
     if (!r.ok) throw new Error("Couldn't save it to your account");
     AUTH.avatar = up.url; AUTH.avatarPath = up.path; authSave(); mediaDelete(old); toast("Profile picture saved"); render(); if (document.querySelector("#modal .acctCard")) { closeModal(); document.querySelector('[data-act="acctMenu"]') && document.querySelector('[data-act="acctMenu"]').click(); } }
@@ -3043,6 +3044,30 @@ async function avatarSet(file){ if (!NET_ON()) { toast("Sign in to add a profile
 async function avatarRemove(){ if (!AUTH || !AUTH.avatar || !confirm("Remove your profile picture?")) return; const old = AUTH.avatarPath;
   try { const tok = await authToken(); await fetch(LIVE_URL+"/auth/v1/user", {method:"PUT", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify({data:{avatar_url:"", avatar_path:""}})}); } catch(e) {}
   AUTH.avatar = ""; AUTH.avatarPath = ""; authSave(); mediaDelete(old); closeModal(); toast("Profile picture removed"); render(); }
+/* profile picture cropper: drag to move, slider / pinch / mouse wheel to zoom; saves a 512 x 512 square shown as a circle */
+let CR = null;
+async function avatarCrop(file){ const url = URL.createObjectURL(file); let img;
+  try { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That file isn't a picture this device can open")); i.src = url; }); }
+  catch(e) { URL.revokeObjectURL(url); toast(e.message); return; }
+  const V = 640, w = img.naturalWidth, h = img.naturalHeight, base = V / Math.min(w, h);
+  CR = {img, z:1, x:w/2, y:h/2, url,
+    sc(){ return base * this.z; },
+    clamp(){ const k = V/2/this.sc(); this.x = Math.min(w - k, Math.max(k, this.x)); this.y = Math.min(h - k, Math.max(k, this.y)); },
+    paint(ctx, size, mask){ const s = this.sc() * size / V; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, size, size); ctx.drawImage(img, size/2 - this.x*s, size/2 - this.y*s, w*s, h*s);
+      if (mask) { ctx.save(); ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.arc(size/2, size/2, size/2 - 6, 0, Math.PI*2); ctx.fill("evenodd"); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(size/2, size/2, size/2 - 6, 0, Math.PI*2); ctx.stroke(); ctx.restore(); } },
+    draw(){ const cv = $("#crCv"); if (cv) this.paint(cv.getContext("2d"), V, true); },
+    out(){ const c = document.createElement("canvas"); c.width = c.height = 512; this.paint(c.getContext("2d"), 512, false); URL.revokeObjectURL(this.url); return new Promise(ok => c.toBlob(ok, "image/jpeg", 0.86)); } };
+  modal('<h3>Crop your profile picture</h3><p class="muted small" style="margin-top:0">Drag to move it. Use the slider (or pinch) to zoom. Only the circle is shown.</p><div class="crWrap"><canvas id="crCv" width="'+V+'" height="'+V+'"></canvas></div><div class="row" style="gap:10px;align-items:center;margin-top:10px"><span aria-hidden="true">➖</span><input id="crZ" type="range" min="1" max="4" step="0.01" value="1" class="grow" aria-label="Zoom"><span aria-hidden="true">➕</span></div><div class="sheetBtns"><button class="btn" data-act="crCancel">Cancel</button><button class="btn red" data-act="crSave">Save picture</button></div>');
+  const cv = $("#crCv"), zr = $("#crZ"), pts = new Map(); let pinch = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * V, (e.clientY - r.top) / r.height * V]; };
+  const setZ = z => { CR.z = Math.max(1, Math.min(4, z)); zr.value = CR.z; CR.clamp(); CR.draw(); };
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, pos(e)); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d:Math.hypot(a[0]-b[0], a[1]-b[1]), z:CR.z}; } });
+  cv.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; e.preventDefault(); const q = pos(e), p = pts.get(e.pointerId); pts.set(e.pointerId, q);
+    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; setZ(pinch.z * Math.hypot(a[0]-b[0], a[1]-b[1]) / pinch.d); return; }
+    CR.x -= (q[0] - p[0]) / CR.sc(); CR.y -= (q[1] - p[1]) / CR.sc(); CR.clamp(); CR.draw(); });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", e => { e.preventDefault(); setZ(CR.z * (e.deltaY < 0 ? 1.08 : 1/1.08)); }, {passive:false});
+  zr.addEventListener("input", () => setZ(+zr.value)); CR.draw(); }
 function homePics(){ const s = S.settings = S.settings || {}; if (!s.homepics || !Array.isArray(s.homepics.list)) s.homepics = {list:[]}; return s.homepics; }
 function homePicsHtml(){ if (FOLLOW || SHARE) return ""; const L = homePics().list;
   if (!L.length && !NET_ON()) return "";
@@ -5941,7 +5966,10 @@ document.addEventListener("click", async ev => {
       CT_IMP = null; contactsSave(); closeModal(); toast("Added "+add.length+" contact"+(add.length === 1 ? "" : "s")); if (cur().v !== "contacts") go("contacts", {}); else render(); break; }
     case "hlOpen": ev.preventDefault(); hlPlayer(d.u, d.t); break;
     case "hlClose": closeModal(); break;
-    case "avatarPick": imgPick(f => avatarSet(f)); break;
+    case "avatarPick": if (!NET_ON()) { toast("Sign in to add a profile picture"); signInModal(null, null, false); break; } imgPick(f => avatarCrop(f)); break;
+    case "crZoom": break;
+    case "crSave": { if (!CR) break; el.disabled = true; const blob = await CR.out(); CR = null; closeModal(); blob.__crop = true; await avatarSet(blob); break; }
+    case "crCancel": CR = null; closeModal(); break;
     case "avatarRemove": await avatarRemove(); break;
     case "hPicAdd": imgPick(f => homePicAdd(f)); break;
     case "hPicView": homePicView(+d.i); break;
