@@ -531,7 +531,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .ppFilm{display:flex;gap:10px;align-items:center;flex:1;color:inherit;text-decoration:none;min-width:0}.ppOpen{font-weight:700;margin-bottom:6px}
 .ppTog{gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer}.ppSrc{border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin:8px 0}.ppSrcBox{padding:0 0 6px 26px}.ppLinkBox{display:flex;gap:8px;margin:8px 0}.ppLinkBox input{flex:1;min-width:0}
 .ppIntro{background:linear-gradient(135deg,#16385d,#0f2740);color:#fff;border:0}.ppIntro .muted{color:rgba(255,255,255,.82)}.ppIntro .ppKick{color:#9cc3ee}.ppPromo{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;cursor:pointer;font:inherit;color:inherit}
-body.ppPubOn #tabs{display:none}@media(max-width:520px){.ppAv{width:64px;height:64px;font-size:26px}.ppNm{font-size:22px}.ppHero{gap:10px}}
+body.ppPubOn #tabs{display:none}.ppPfs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ppPf{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;background:var(--bg)}.ppPf.off{border-color:#16a34a;color:#16a34a}
+.ppPfRow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ppPfIco{width:40px;height:40px;border-radius:8px;background:var(--line) center/cover;display:grid;place-items:center;flex:none}
+.ppChkB{display:block;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;opacity:.7}.ppChkB.on{opacity:1}.chk.on{outline:2px solid var(--red)}@media(max-width:520px){.ppAv{width:64px;height:64px;font-size:26px}.ppNm{font-size:22px}.ppHero{gap:10px}}
 .ttoJump{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.ttoJump button{flex:1;min-width:110px;text-align:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(20,20,24,.7);color:inherit;text-decoration:none;font-weight:700;font-size:13px}.ttoJump button b{color:var(--red2);margin-left:4px}.ttoJump button:hover{border-color:var(--red)}[id^="tto-"],[id^="act-"]{scroll-margin-top:70px}.sect .switch{margin-left:auto;flex:none}
 .aMove{display:flex;gap:4px;margin-left:auto}.sect .switch + .aMove{margin-left:8px}.aMove .iconbtn{width:34px;height:34px;font-size:13px}.aMove .iconbtn:disabled{opacity:.3}.ttoJump .aReo{flex:0 0 auto;min-width:0;color:var(--muted)}.ttoJump .aReo.on{background:#fff;color:#111}.aGoal{margin-bottom:10px}.aGoal .aWho{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:0 4px 4px}.aGoal .aWho .link{font-weight:800;color:#fff}.aGoal .gCard{margin-bottom:0}
 .webCard{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-color:#3a2a2b}
@@ -2883,12 +2885,69 @@ const PP_SEC = {
   offers:{t:"Offers & Interest", ico:"🎓", add:"Add a school", f:[["school","School or program"],["kind","Status","sel",["Interest","Camp invite","Unofficial visit","Official visit","Offer","Committed"]],["date","Date","date"],["notes","Notes","area"]], line:x => [x.kind]}
 };
 const PP_PROFILE = [["name","Athlete's full name"],["nick","Goes by (optional)"],["gradYear","Graduating class (year)","num"],["birthYear","Birth year (private)","num"],["pos","Position(s)"],["height","Height (e.g. 5' 9\")"],["weight","Weight (optional)"],["hand","Shoots","sel",["","Right","Left","Both"]],["jersey","Jersey number"],["school","Current school"],["hometown","Hometown"],["bio","About the athlete","area"]];
-const PP_ACAD = [["school","School"],["gpa","GPA (unweighted)"],["wgpa","GPA (weighted)"],["rank","Class rank (optional)"],["sat","SAT score"],["act","ACT score"],["ncaa","NCAA Eligibility Center ID"],["naia","NAIA Eligibility Center ID"],["major","Intended major"],["transcript","Transcript link (optional)","url"],["honors","Honors, AP and dual-credit classes","area"]];
+PP_SEC.schools = {t:"Schools", ico:"🏫", add:"Add a school", f:[["level","Level","sel",["Middle School","High School","College","Graduate school","Other"]],["school","School name"],["years","Years attended (e.g. 2026-2030)"],["gpa","GPA (unweighted)"],["wgpa","GPA (weighted)"],["rank","Class rank (optional)"],["sat","SAT score"],["act","ACT score"],["major","Major or focus"],["transcript","Transcript link (optional)","url"],["honors","Honors, AP and dual-credit classes","area"]], main:x => x.school || x.level || "School", line:x => [x.level, x.years, x.gpa ? "GPA "+x.gpa : "", x.wgpa ? "Weighted "+x.wgpa : "", x.sat ? "SAT "+x.sat : "", x.act ? "ACT "+x.act : "", x.major]};
+const PP_IDS = [["ncaa","NCAA Eligibility Center ID"],["naia","NAIA Eligibility Center ID"]];
+const PP_STAGES = [
+  {k:"ms", l:"Middle School → High School", items:[
+    ["msgrades","Middle school grades or report card saved", pp => ppSch(pp,"Middle School").some(x => x.gpa || (x.proof||[]).length)],
+    ["msstats","Stats from your last middle school or club season", pp => (pp.teams||[]).some(e => e.level === "ms" || e.level === "aau")],
+    ["hsschool","High school chosen and added under Academics", pp => ppSch(pp,"High School").length > 0],
+    ["elig","Checked the high school's athletic eligibility and transfer rules"],
+    ["physical","Sports physical done"],
+    ["tryout","Know the tryout, open gym and summer camp dates"],
+    ["film","Highlight video", pp => (pp.film||[]).length > 0],
+    ["meas","Measurables (height, wingspan, vertical)", pp => (pp.measure||[]).length > 0],
+    ["rec","A coach recommendation", pp => (pp.recs||[]).length > 0],
+    ["vol","Volunteer work", pp => (pp.volunteer||[]).length > 0]]},
+  {k:"hs", l:"High School → College", items:[
+    ["ncaa","Registered with the NCAA or NAIA Eligibility Center", pp => !!((pp.ids||{}).ncaa || (pp.ids||{}).naia)],
+    ["core","Core courses on track for college eligibility"],
+    ["gpa","High school GPA", pp => ppSch(pp,"High School").some(x => x.gpa || x.wgpa)],
+    ["transcript","Transcript (link or attached proof)", pp => ppSch(pp,"High School").some(x => x.transcript || (x.proof||[]).length)],
+    ["tests","SAT or ACT scores (if the schools you want ask for them)", pp => ppSch(pp).some(x => x.sat || x.act)],
+    ["vstats","Verified stats from ALSM games", pp => (pp.teams||[]).some(e => e.src === "alsm" && e.snap && e.snap.gp)],
+    ["hl","Highlight reel", pp => (pp.film||[]).some(f => f.kind !== "Full game")],
+    ["full","Full-game film", pp => (pp.film||[]).some(f => f.kind === "Full game")],
+    ["meas","Measurables", pp => (pp.measure||[]).length > 0],
+    ["recs","Coach recommendations", pp => (pp.recs||[]).length > 0],
+    ["contact","Recruiting contact and Open to recruiting", pp => !!((pp.recruit||{}).open && ((pp.recruit||{}).cemail || (pp.recruit||{}).cphone))],
+    ["list","List of target schools", pp => (pp.offers||[]).length > 0],
+    ["visits","Camps or campus visits", pp => (pp.offers||[]).some(o => /visit|camp/i.test(o.kind||""))],
+    ["aid","FAFSA and scholarship applications"],
+    ["awards","Awards and accomplishments", pp => (pp.awards||[]).length + (pp.accomp||[]).length > 0],
+    ["vol","Volunteer work", pp => (pp.volunteer||[]).length > 0]]},
+  {k:"col", l:"College → Pros", items:[
+    ["cstats","College stats", pp => (pp.teams||[]).some(e => e.level === "college")],
+    ["cfilm","College game film and highlights", pp => (pp.film||[]).length > 0],
+    ["degree","Degree progress (college added under Academics)", pp => ppSch(pp,"College").length > 0],
+    ["rules","Know the eligibility rules before signing with an agent or entering a draft"],
+    ["nil","NIL agreements saved and understood"],
+    ["showcase","Pro day, combine or showcase dates"],
+    ["paths","Options researched: draft, G League, WNBA, overseas"],
+    ["meas","Updated measurables", pp => (pp.measure||[]).length > 0],
+    ["refs","Coach references", pp => (pp.recs||[]).length > 0],
+    ["medical","Medical and physical records ready"],
+    ["travel","Travel passport ready (for overseas teams)"]]},
+  {k:"pro", l:"Pros → Career", items:[
+    ["resume","Resume"],
+    ["educ","Degree, certifications or training", pp => ppSch(pp).some(x => x.level === "College" || x.level === "Graduate school")],
+    ["refs","References", pp => (pp.recs||[]).length > 0],
+    ["lead","Leadership and accomplishments", pp => (pp.accomp||[]).length > 0],
+    ["vol","Community and volunteer work", pp => (pp.volunteer||[]).length > 0],
+    ["network","Contacts from coaches, teammates, alumni and sponsors"],
+    ["goals","Career interests written down (coaching, training, media, business…)"],
+    ["online","Professional online profile (e.g. LinkedIn)"],
+    ["money","Financial plan or advisor"]]}
+];
+function ppSch(pp, lvl){ return (pp.schools||[]).filter(x => !lvl || x.level === lvl); }
+function ppStage(pp){ if (pp.stage && PP_STAGES.some(s => s.k === pp.stage)) return pp.stage; const L = (pp.teams||[]).map(e => e.level).concat(ppSch(pp).map(x => ({"Middle School":"ms","High School":"hs","College":"college"})[x.level]));
+  return L.includes("pro") ? "pro" : L.includes("college") ? "col" : L.includes("hs") ? "hs" : L.includes("ms") ? "ms" : "hs"; }
+function ppMig(pp){ if (pp && pp.acad && !pp.schools) { const a = pp.acad; pp.schools = (a.school || a.gpa || a.wgpa || a.sat || a.act || a.transcript || a.honors) ? [{id:uid(), level:"High School", school:a.school, gpa:a.gpa, wgpa:a.wgpa, rank:a.rank, sat:a.sat, act:a.act, major:a.major, transcript:a.transcript, honors:a.honors}] : []; pp.ids = {ncaa:a.ncaa||"", naia:a.naia||""}; delete pp.acad; } return pp; }
 const PP_RECR = [["levels","Levels interested in (e.g. D1, D2, D3, NAIA, JUCO)"],["cname","Recruiting contact name"],["cemail","Contact email"],["cphone","Contact phone"],["coach","Current coach (name, email or phone)"],["notes","What coaches should know","area"]];
-const PP_NAV = [["teams","High School & AAU"],["training","Training"],["film","Game Film"],["acad","Academics"],["recruit","Recruiting"],["awards","Awards"]];
+const PP_NAV = [["teams","Teams"],["training","Training"],["film","Game Film"],["acad","Academics"],["recruit","Recruiting"],["awards","Awards"]];
 
-function ppDoc(){ const s = S.settings = S.settings || {}; if (!s.passport || !Array.isArray(s.passport.list)) s.passport = {list:[]}; return s.passport; }
-function ppGet(id){ return ppDoc().list.find(x => x.id === id); }
+function ppDoc(){ const s = S.settings = S.settings || {}; if (!s.passport || !Array.isArray(s.passport.list)) s.passport = {list:[]}; s.passport.list.forEach(ppMig); return s.passport; }
+function ppGet(id){ return ppMig(ppDoc().list.find(x => x.id === id)); }
 function ppSave(pp){ if (pp) { pp.updated = Date.now(); if (pp.share && pp.share.on) ppPubQueue(pp); } persist("settings", "passport"); }
 function ppName(pp){ return (pp.name||"").trim() || "New athlete"; }
 function ppAge(pp){ const b = +pp.birthYear; return b > 1900 ? new Date().getFullYear() - b : null; }
@@ -2913,11 +2972,9 @@ function ppCareer(pp){ const out = {v:{gp:0,pts:0,reb:0,ast:0,stl:0,blk:0,fgm:0,
   Object.keys(out.s).forEach(x => { if (!out.sk[x]) out.s[x] = undefined; });
   return out; }
 function ppAutoMiles(pp){ const C = ppCareer(pp).v, M = []; [[1000,"pts","points"],[500,"pts","points"],[250,"pts","points"],[100,"pts","points"],[1000,"reb","rebounds"],[500,"reb","rebounds"],[100,"reb","rebounds"],[500,"ast","assists"],[250,"ast","assists"],[100,"ast","assists"],[100,"stl","steals"],[100,"blk","blocks"]].forEach(([n,k,l]) => { if (C[k] >= n && !M.some(m => m.k === k)) M.push({k, t:n.toLocaleString()+" career "+l}); }); return M; }
-function ppChecklist(pp){ const A = pp.acad||{}, R = pp.recruit||{}, T = pp.teams||[], film = pp.film||[];
-  return [["Photo", !!(pp.photo && pp.photo.url)], ["Position, height and class", !!(pp.pos && pp.height && pp.gradYear)], ["Team history (HS and AAU/Club)", T.length > 0], ["Verified stats from ALSM games", T.some(e => e.src === "alsm" && e.snap && e.snap.gp)],
-    ["Highlight video", film.some(f => f.kind !== "Full game")], ["Full-game film", film.some(f => f.kind === "Full game")], ["Measurables", (pp.measure||[]).length > 0], ["GPA", !!(A.gpa || A.wgpa)], ["Test scores (SAT/ACT, if taken)", !!(A.sat || A.act)],
-    ["NCAA or NAIA Eligibility Center ID", !!(A.ncaa || A.naia)], ["Transcript", !!A.transcript], ["Coach recommendation", (pp.recs||[]).length > 0], ["Awards or accomplishments", (pp.awards||[]).length + (pp.accomp||[]).length > 0], ["Volunteer work", (pp.volunteer||[]).length > 0], ["Recruiting contact", !!(R.cemail || R.cphone)]]; }
-function ppDone(pp){ const L = ppChecklist(pp); return Math.round(100 * L.filter(x => x[1]).length / L.length); }
+function ppChecklist(pp, st){ const S2 = PP_STAGES.find(x => x.k === (st || ppStage(pp))) || PP_STAGES[1], M = ((pp.checks||{})[S2.k]) || {};
+  return S2.items.map(([k, l, f]) => [l, f ? !!f(pp) : !!M[k], k, !!f]); }
+function ppDone(pp, st){ const L = ppChecklist(pp, st); return Math.round(100 * L.filter(x => x[1]).length / L.length); }
 function ppAv(pp, cls){ const u = pp.photo && pp.photo.url; return '<span class="av '+(cls||"")+'"'+(u ? ' style="background-image:url('+esc(u)+');background-size:cover;background-position:center;color:transparent"' : '')+'>'+esc(ppName(pp)[0].toUpperCase())+'</span>'; }
 function ppSub(pp){ return [pp.pos, pp.height, pp.gradYear ? "Class of "+pp.gradYear : "", pp.school].filter(Boolean).map(esc).join(" · "); }
 
@@ -2932,27 +2989,30 @@ function ppHtml(pp, ro){ const E = (act, extra) => ro ? '' : ' data-act="'+act+'
     (ro ? '' : '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm"'+E("ppProfile")+'>✏️ Edit profile</button><button class="btn sm red"'+E("ppShare")+'>🔗 '+(pp.share && pp.share.on ? 'Sharing on' : 'Share')+'</button></div>')+'</div></div>';
   h += '<div class="ppLegend small">'+ppBadge(true)+' from games kept in ALSM by the team &nbsp; '+ppBadge(false)+' entered by the athlete or family</div>';
   h += '\u0001NAV\u0001';
-  if (!ro) { const L = ppChecklist(pp), pc = ppDone(pp); h += '<details class="card ppCheck"><summary><b>Next-level checklist</b> <span class="muted small">· what college coaches and programs usually ask for</span><div class="ppBar"><i style="width:'+pc+'%"></i></div><span class="small"><b>'+pc+'%</b> complete</span></summary><div class="ppChkL">'+L.map(([l,ok]) => '<div class="'+(ok?'on':'')+'">'+(ok?'✅':'⬜️')+' '+esc(l)+'</div>').join("")+'</div></details>'; }
+  if (!ro) { const st = ppStage(pp), SG = PP_STAGES.find(x => x.k === st), L = ppChecklist(pp, st), pc = ppDone(pp, st);
+    h += '<details class="card ppCheck"'+(PP_CHK_OPEN ? ' open' : '')+'><summary><b>Next-level checklist</b> <span class="muted small">· '+esc(SG.l)+'</span><div class="ppBar"><i style="width:'+pc+'%"></i></div><span class="small"><b>'+pc+'%</b> complete</span></summary>'+
+    '<div class="ppNav" style="margin-top:10px">'+PP_STAGES.map(x => '<button class="chk sm'+(x.k === st ? ' on' : '')+'" data-act="ppStage" data-id="'+esc(pp.id)+'" data-v="'+x.k+'">'+esc(x.l)+'</button>').join("")+'</div>'+
+    '<div class="ppChkL">'+L.map(([l,ok,k,auto]) => auto ? '<div class="'+(ok?'on':'')+'" title="Checks itself from the passport">'+(ok?'✅':'⬜️')+' '+esc(l)+'</div>' : '<button class="ppChkB'+(ok?' on':'')+'" data-act="ppChk" data-id="'+esc(pp.id)+'" data-s="'+st+'" data-k="'+k+'">'+(ok?'☑️':'⬜️')+' '+esc(l)+'</button>').join("")+'</div><div class="muted small" style="margin-top:8px">Items with a box to tap are ones you check off yourself. The rest check themselves as you fill in the passport.</div></details>'; }
   const C = ppCareer(pp);
   if (C.v.gp || C.s.gp) h += '<div class="card ppCareer"><h3 style="margin:0 0 6px">Career</h3>'+(C.v.gp ? '<div class="ppCRow">'+ppBadge(true)+ppLine(C.v)+'<div class="muted small">'+C.v.pts.toLocaleString()+' points · '+C.v.reb.toLocaleString()+' rebounds · '+C.v.ast.toLocaleString()+' assists</div></div>' : '')+(C.s.gp ? '<div class="ppCRow">'+ppBadge(false)+ppLine(C.s)+'</div>' : '')+'</div>';
   // teams
   const T = (pp.teams||[]).slice().sort((a,b) => String(b.season||"").localeCompare(String(a.season||"")));
   const grp = {}; T.forEach(e => (grp[e.level||"other"] = grp[e.level||"other"] || []).push(e));
   let tb = Object.keys(PP_LEVELS).filter(k => grp[k]).map(k => '<div class="ppLvl">'+PP_LEVELS[k]+'</div>'+grp[k].map(e => { const S2 = ppTotals(e);
-    return '<div class="ppItem"'+(ro ? '' : ' role="button" tabindex="0"'+E("ppTeam", ' data-e="'+esc(e.id)+'"'))+'><div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><b>'+esc(e.team||"Team")+'</b>'+(e.season ? '<span class="muted small">'+esc(e.season)+'</span>' : '')+ppBadge(e.src === "alsm")+'</div>'+((e.coach || e.role) ? '<div class="muted small">'+[e.role, e.coach ? "Coach "+e.coach : ""].filter(Boolean).map(esc).join(" · ")+'</div>' : '')+(S2 ? ppLine(S2) : '<div class="muted small">'+(e.src === "alsm" ? "No finished ALSM games yet for this season." : "No stats entered.")+'</div>')+'</div></div>'; }).join("")).join("");
+    return '<div class="ppItem"'+(ro ? '' : ' role="button" tabindex="0"'+E("ppTeam", ' data-e="'+esc(e.id)+'"'))+'><div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><b>'+esc(e.team||"Team")+'</b>'+(e.season ? '<span class="muted small">'+esc(e.season)+'</span>' : '')+ppBadge(e.src === "alsm")+'</div>'+((e.coach || e.role) ? '<div class="muted small">'+[e.role, e.coach ? "Coach "+e.coach : ""].filter(Boolean).map(esc).join(" · ")+'</div>' : '')+(S2 ? ppLine(S2) : '<div class="muted small">'+(e.src === "alsm" ? "No finished ALSM games yet for this season." : "No stats entered.")+'</div>')+ppProofChips(e.proof)+'</div></div>'; }).join("")).join("");
   h += sect("teams", "🏀", "Teams & Stats", tb || '<div class="muted small ppEmpty">'+(ro ? 'No teams yet.' : 'Add each High School, AAU/Club or other team, season by season. Link a team that keeps stats in ALSM and its stats are Verified automatically.')+'</div>', addB("ppTeam", "Add team"));
   const list = (sec, empty) => { const D = PP_SEC[sec], L = (pp[sec]||[]).slice().sort((a,b) => String(b.date||"").localeCompare(String(a.date||"")));
     return L.length ? L.map(x => { const main = D.main ? D.main(x) : (x.title || x.name || x.org || x.school || "Untitled"), sub = (D.line ? D.line(x) : []).filter(Boolean);
       if (sec === "film") return '<div class="ppItem"><a class="hlA ppFilm" href="'+esc(x.url||"#")+'" target="_blank" rel="noopener" data-act="hlOpen" data-u="'+esc(x.url||"")+'" data-t="'+esc(x.title||"")+'">'+hlIco(x.url||"")+'<div class="grow"><b>'+esc(main)+'</b><div class="muted small">'+[x.kind, x.date ? dNice(x.date)+" "+yr(x.date) : ""].filter(Boolean).map(esc).join(" · ")+'</div></div></a>'+(ro ? '' : '<button class="iconbtn"'+E("ppItem", ' data-s="film" data-e="'+esc(x.id)+'"')+' aria-label="Edit">✏️</button>')+'</div>';
-      return '<div class="ppItem"'+(ro ? '' : ' role="button" tabindex="0"'+E("ppItem", ' data-s="'+sec+'" data-e="'+esc(x.id)+'"'))+'><div class="grow"><div><b>'+esc(main)+'</b>'+(x.date ? ' <span class="muted small">'+esc(dNice(x.date)+" "+yr(x.date))+'</span>' : '')+'</div>'+(sub.length ? '<div class="muted small ppClamp">'+sub.map(esc).join(" · ")+'</div>' : '')+(sec === "recs" && x.text ? '<blockquote class="ppQuote">'+esc(x.text)+'</blockquote>' : '')+'</div></div>'; }).join("") : '<div class="muted small ppEmpty">'+(ro ? 'Nothing added yet.' : empty)+'</div>'; };
+      return '<div class="ppItem"'+(ro ? '' : ' role="button" tabindex="0"'+E("ppItem", ' data-s="'+sec+'" data-e="'+esc(x.id)+'"'))+'><div class="grow"><div><b>'+esc(main)+'</b>'+(x.date ? ' <span class="muted small">'+esc(dNice(x.date)+" "+yr(x.date))+'</span>' : '')+'</div>'+(sub.length ? '<div class="muted small ppClamp">'+sub.map(esc).join(" · ")+'</div>' : '')+(sec === "recs" && x.text ? '<blockquote class="ppQuote">'+esc(x.text)+'</blockquote>' : '')+ppProofChips(x.proof)+'</div></div>'; }).join("") : '<div class="muted small ppEmpty">'+(ro ? 'Nothing added yet.' : empty)+'</div>'; };
   h += sect("training", "💪", "Training & Measurables", '<div class="ppSub">Measurables</div>'+list("measure", "Height, wingspan, vertical, sprint times and more.")+'<div class="ppSub">Training log</div>'+list("training", "Workouts, camps and trainers, with progress notes."), ro ? '' : '<span class="row" style="gap:6px">'+addB("ppItem", "Measurement", ' data-s="measure"')+addB("ppItem", "Training", ' data-s="training"')+'</span>', "✍️ Self-reported");
   h += sect("film", "🎬", "Game Film", list("film", "Add highlight reels and full games from YouTube, Hudl, Vimeo or anywhere else."), addB("ppItem", "Video", ' data-s="film"'));
-  const A = pp.acad || {}, kv = (F, o) => F.filter(([k]) => o[k]).map(([k,l,ty]) => '<div class="ppKV"><span class="muted small">'+esc(l.replace(/ \(.*\)$/,""))+'</span><b>'+(ty === "url" ? '<a href="'+esc(o[k])+'" target="_blank" rel="noopener">Open ↗</a>' : esc(o[k]))+'</b></div>').join("");
-  if (!(ro && !pp.acad)) h += sect("acad", "📚", "Academics", kv(PP_ACAD, A) ? '<div class="ppKVs">'+kv(PP_ACAD, A)+'</div>' : '<div class="muted small ppEmpty">'+(ro ? 'Not shared.' : 'GPA, test scores, eligibility center ID and intended major.')+'</div>', ro ? '' : '<button class="btn sm ghost"'+E("ppObj", ' data-s="acad"')+'>✏️ Edit</button>', ro ? '' : '🔒 Private. Only shown on your share link if you turn it on.');
+  const kv = (F, o) => F.filter(([k]) => o[k]).map(([k,l,ty]) => '<div class="ppKV"><span class="muted small">'+esc(l.replace(/ \(.*\)$/,""))+'</span><b>'+(ty === "url" ? '<a href="'+esc(o[k])+'" target="_blank" rel="noopener">Open ↗</a>' : esc(o[k]))+'</b></div>').join("");
+  if (!(ro && !pp.schools)) h += sect("acad", "📚", "Academics", list("schools", "Add each school: middle school, high school, college. GPA, test scores, transcript and proof.")+(kv(PP_IDS, pp.ids||{}) ? '<div class="ppSub">Eligibility center</div><div class="ppKVs">'+kv(PP_IDS, pp.ids||{})+'</div>' : ''), ro ? '' : '<span class="row" style="gap:6px">'+addB("ppItem", "School", ' data-s="schools"')+'<button class="btn sm ghost"'+E("ppObj", ' data-s="ids"')+'>✏️ Eligibility IDs</button></span>', ro ? '' : '🔒 Private. Only shown on your share link if you turn it on.');
   const R = pp.recruit || {};
   h += sect("recruit", "🎯", "Recruiting", (R.open ? '<div class="ppOpen">🟢 Open to recruiting'+(R.levels ? ' · '+esc(R.levels) : '')+'</div>' : (ro ? '' : '<div class="muted small">Recruiting info is optional. Turn on "Open to recruiting" when you\'re ready.</div>'))+
     (kv(PP_RECR.filter(f => f[0] !== "levels"), R) ? '<div class="ppKVs">'+kv(PP_RECR.filter(f => f[0] !== "levels"), R)+'</div>' : '')+(ro && !(pp.offers||[]).length ? '' : '<div class="ppSub">'+PP_SEC.offers.ico+' Offers & interest</div>'+list("offers", "Schools that have shown interest, camp invites, visits and offers.")),
-    ro ? '' : '<span class="row" style="gap:6px"><button class="btn sm ghost"'+E("ppObj", ' data-s="recruit"')+'>✏️ Edit</button>'+addB("ppItem", "School", ' data-s="offers"')+'</span>', ro ? '' : '🔒 Contact info is only shown on your share link if you turn it on.');
+    ro ? '' : '<span class="row" style="gap:6px"><button class="btn sm ghost"'+E("ppObj", ' data-s="recruit"')+'>✏️ Edit</button>'+addB("ppItem", "Target school", ' data-s="offers"')+'</span>', ro ? '' : '🔒 Contact info is only shown on your share link if you turn it on.');
   const auto = ppAutoMiles(pp);
   h += sect("awards", "🏆", "Awards", list("awards", "Team and individual awards, all-star and all-conference picks."), addB("ppItem", "Award", ' data-s="awards"'));
   h += sect("milestones", "📍", "Career Milestones", (auto.length ? auto.map(m => '<div class="ppItem"><div class="grow"><b>'+esc(m.t)+'</b> '+ppBadge(true)+'</div></div>').join("") : '')+list("milestones", "First varsity start, first double-double, a career high…"), addB("ppItem", "Milestone", ' data-s="milestones"'), auto.length ? '' : (ro ? '' : 'Verified milestones (like 1,000 career points) appear on their own from ALSM game stats.'));
@@ -2997,11 +3057,11 @@ function ppCreate(){ const who = ($("#ppWho")||{}).value || "me", o = ppRead(PP_
   if (who === "me" && AUTH && AUTH.avatar) pp.photo = {url:AUTH.avatar, path:""};
   ppDoc().list.push(pp); ppSave(pp); closeModal(); go("ppv", {id:pp.id}); toast("Passport created"); }
 function ppProfileModal(pp){ modal('<h3>Edit profile</h3>'+PP_PROFILE.map(f => ppFld(f, pp[f[0]])).join("")+'<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="ppProfileSave" data-id="'+esc(pp.id)+'">Save</button></div>'); }
-function ppObjModal(pp, s){ const F = s === "acad" ? PP_ACAD : PP_RECR, o = pp[s] || {};
-  modal('<h3>'+(s === "acad" ? "📚 Academics" : "🎯 Recruiting")+'</h3>'+(s === "recruit" ? '<label class="row ppTog"><input type="checkbox" id="ppOpenR"'+(o.open ? ' checked' : '')+'> <b>Open to recruiting</b></label>' : '<p class="muted small" style="margin-top:0">🔒 Private. Only shown on your share link if you choose to.</p>')+F.map(f => ppFld(f, o[f[0]])).join("")+
+function ppObjModal(pp, s){ const F = s === "ids" ? PP_IDS : PP_RECR, o = pp[s] || {};
+  modal('<h3>'+(s === "ids" ? "📚 Eligibility center IDs" : "🎯 Recruiting")+'</h3>'+(s === "recruit" ? '<label class="row ppTog"><input type="checkbox" id="ppOpenR"'+(o.open ? ' checked' : '')+'> <b>Open to recruiting</b></label>' : '<p class="muted small" style="margin-top:0">🔒 Private. Only shown on your share link if you choose to.</p>')+F.map(f => ppFld(f, o[f[0]])).join("")+
     '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="ppObjSave" data-id="'+esc(pp.id)+'" data-s="'+s+'">Save</button></div>'); }
 function ppItemModal(pp, s, eid){ const D = PP_SEC[s], x = (pp[s]||[]).find(i => i.id === eid) || {};
-  modal('<h3>'+D.ico+' '+(eid ? 'Edit' : D.add)+'</h3>'+(s === "recs" ? '<p class="muted small" style="margin-top:0">Shows as ✍️ Self-reported. Only add words the coach or mentor actually wrote or said, with their OK.</p>' : '')+D.f.map(f => ppFld(f, x[f[0]])).join("")+
+  modal('<h3>'+D.ico+' '+(eid ? 'Edit' : D.add)+'</h3>'+(s === "recs" ? '<p class="muted small" style="margin-top:0">Shows as ✍️ Self-reported. Only add words the coach or mentor actually wrote or said, with their OK.</p>' : '')+D.f.map(f => ppFld(f, x[f[0]])).join("")+(s === "film" ? '' : ppProofBlock(x.proof))+
     '<div class="sheetBtns">'+(eid ? '<button class="btn ghost" data-act="ppItemDel" data-id="'+esc(pp.id)+'" data-s="'+s+'" data-e="'+esc(eid)+'">Delete</button>' : '')+'<button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="ppItemSave" data-id="'+esc(pp.id)+'" data-s="'+s+'" data-e="'+esc(eid||"")+'">Save</button></div>'); }
 function ppLinkOpts(){ const out = [], seen = new Set();
   myPlayers().forEach(m => { const k = pkey(m.o,m.t,m.p); if (seen.has(k)) return; seen.add(k); const i = playerInfo(m.o,m.t,m.p); out.push({k, o:m.o, t:m.t, p:m.p, l:i.name+(i.num ? " #"+i.num : "")+" · "+(i.teamName||"Team")}); });
@@ -3013,7 +3073,7 @@ function ppTeamModal(pp, eid){ const e = (pp.teams||[]).find(x => x.id === eid) 
     ppFld(["team","Team or school name"], e.team, "ppT_")+'<div class="grid g2" style="gap:10px">'+ppFld(["role","Role (e.g. Varsity starter)"], e.role, "ppT_")+ppFld(["coach","Head coach"], e.coach, "ppT_")+'</div>'+
     '<div class="ppSrc"><label class="row ppTog"><input type="radio" name="ppSrc" value="alsm"'+(e.src === "alsm" ? ' checked' : '')+(O.length ? '' : ' disabled')+'> <span>'+ppBadge(true)+' <b>Use stats from ALSM games</b></span></label>'+
     (O.length ? '<div class="ppSrcBox" data-src="alsm"><label class="fld"><span>Player on an ALSM team</span><select id="ppLk"><option value="">Choose a player…</option>'+O.map(x => '<option value="'+esc(x.k)+'"'+(x.k === lk ? ' selected' : '')+'>'+esc(x.l)+'</option>').join("")+'</select></label><label class="fld"><span>Season</span><select id="ppLkS"></select></label></div>' : '<div class="muted small">To use Verified stats, link to the player first (🔗 Link on Home, or Claim my number), or keep the team\'s stats in ALSM.</div>')+
-    '<label class="row ppTog"><input type="radio" name="ppSrc" value="self"'+(e.src !== "alsm" ? ' checked' : '')+'> <span>'+ppBadge(false)+' <b>Enter season averages</b></span></label><div class="ppSrcBox" data-src="self"><div class="grid g3" style="gap:8px">'+PP_SELF.map(([k,l]) => '<label class="fld"><span>'+l+'</span><input id="ppS_'+k+'" type="number" step="any" inputmode="decimal" value="'+esc((e.self||{})[k] ?? "")+'"></label>').join("")+'</div></div></div>'+
+    '<label class="row ppTog"><input type="radio" name="ppSrc" value="self"'+(e.src !== "alsm" ? ' checked' : '')+'> <span>'+ppBadge(false)+' <b>Enter season averages</b></span></label><div class="ppSrcBox" data-src="self"><div class="grid g3" style="gap:8px">'+PP_SELF.map(([k,l]) => '<label class="fld"><span>'+l+'</span><input id="ppS_'+k+'" type="number" step="any" inputmode="decimal" value="'+esc((e.self||{})[k] ?? "")+'"></label>').join("")+'</div></div></div>'+ppProofBlock(e.proof)+
     '<div class="sheetBtns">'+(eid ? '<button class="btn ghost" data-act="ppItemDel" data-id="'+esc(pp.id)+'" data-s="teams" data-e="'+esc(eid)+'">Delete</button>' : '')+'<button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="ppTeamSave" data-id="'+esc(pp.id)+'" data-e="'+esc(eid||"")+'">Save</button></div>');
   const sel = $("#ppLk"), ss = $("#ppLkS"), fill = () => { if (!sel || !ss) return; const x = O.find(q => q.k === sel.value); const L = x ? ppSeasons(x.o, x.t) : [];
     ss.innerHTML = '<option value="">All seasons</option>'+L.map(([k,l]) => '<option value="'+esc(k)+'"'+(e.link && e.link.season === k ? ' selected' : '')+'>'+esc(l)+'</option>').join("");
@@ -3025,6 +3085,7 @@ function ppTeamSave(pp, eid){ const src = (document.querySelector('input[name=pp
   if (src === "alsm") { const x = ppLinkOpts().find(q => q.k === ($("#ppLk")||{}).value); if (!x) { toast("Choose the player on an ALSM team"); return; } e.link = {o:x.o, t:x.t, p:x.p, season:($("#ppLkS")||{}).value || ""}; e.snap = ppVerified(e.link); }
   else { e.self = {}; PP_SELF.forEach(([k]) => { const v = $("#ppS_"+k).value; if (v !== "") e.self[k] = +v; }); delete e.link; delete e.snap; }
   if (!e.team) { toast("Enter the team or school name"); return; }
+  e.proof = ppProofTake();
   if (!eid) (pp.teams = pp.teams || []).push(e); ppSave(pp); closeModal(); render(); toast("Saved"); }
 
 /* sharing: a private link that shows a copy with only what you choose */
@@ -3032,7 +3093,8 @@ const PPQ = {t:null, ids:new Set()};
 function ppLink(pp){ const base = /github\.io$/.test(location.hostname) ? location.origin+location.pathname : WEB_URL+"/live/"; return base+"?pp="+pp.share.token; }
 function ppPublic(pp){ const sh = (pp.share && pp.share.show) || {}, o = clone(pp);
   delete o.share; delete o.who; if (o.photo) o.photo = {url:o.photo.url};
-  if (!sh.birth) delete o.birthYear; if (!sh.acad) delete o.acad;
+  if (!sh.birth) delete o.birthYear; if (!sh.acad) { delete o.schools; delete o.ids; delete o.acad; } delete o.checks; delete o.stage;
+  if (!sh.proof) ["teams"].concat(Object.keys(PP_SEC)).forEach(k => (o[k]||[]).forEach(x => delete x.proof));
   if (!sh.contact) { if (o.recruit) { delete o.recruit.cemail; delete o.recruit.cphone; delete o.recruit.coach; } (o.recs||[]).forEach(r => delete r.contact); }
   (o.teams||[]).forEach(e => { ppTotals(e); delete e.link; delete e._snapDirty; }); o.on = true; return o; }
 function ppPubQueue(pp){ PPQ.ids.add(pp.id); clearTimeout(PPQ.t); PPQ.t = setTimeout(ppPubFlush, 1500); }
@@ -3045,7 +3107,7 @@ function ppShareModal(pp){ const sh = pp.share = pp.share || {on:false, token:""
   const tg = (k, l, sub) => '<label class="row ppTog"><input type="checkbox" class="ppShow" data-k="'+k+'"'+(S2[k] ? ' checked' : '')+'> <span><b>'+l+'</b><br><span class="muted small">'+sub+'</span></span></label>';
   modal('<h3>🔗 Share '+esc(ppName(pp))+'\'s passport</h3><p class="muted small" style="margin-top:0">Passports are private. A share link lets anyone who has it (like a college coach) see a read-only copy. It updates when you make changes, and you can turn it off any time.</p>'+
     (sh.on ? '<div class="ppLinkBox"><input id="ppLinkIn" readonly value="'+esc(ppLink(pp))+'"><button class="btn sm red" data-act="ppCopy" data-id="'+esc(pp.id)+'">Copy</button></div>' : '')+
-    '<div class="ppSub">Also show on the link</div>'+tg("acad", "Academics", "GPA, test scores, eligibility center ID")+tg("contact", "Contact info", "Recruiting contact, current coach, and recommenders' email or phone")+tg("birth", "Birth year", "Otherwise only the graduating class shows")+
+    '<div class="ppSub">Also show on the link</div>'+tg("acad", "Academics", "Schools, GPA, test scores, eligibility center IDs")+tg("proof", "Proof documents", "Photos and files you attached as proof")+tg("contact", "Contact info", "Recruiting contact, current coach, and recommenders' email or phone")+tg("birth", "Birth year", "Otherwise only the graduating class shows")+
     '<div class="sheetBtns">'+(sh.on ? '<button class="btn ghost" data-act="ppShareOff" data-id="'+esc(pp.id)+'">Turn off link</button>' : '')+'<button class="btn" data-act="close">Close</button><button class="btn red" data-act="ppShareOn" data-id="'+esc(pp.id)+'">'+(sh.on ? 'Save' : 'Create link')+'</button></div>'); }
 async function ppShareOn(pp){ if (!NET_ON()) { toast("Sign in to share a passport"); signInModal(null, null, false); return; }
   const sh = pp.share; document.querySelectorAll(".ppShow").forEach(c => sh.show[c.dataset.k] = c.checked);
@@ -3067,6 +3129,25 @@ function ppPubRender(){ document.body.classList.add("ppPubOn"); $("#tabs").inner
   $("#view").innerHTML = PP_PUB.err ? '<div class="card"><h3>Passport unavailable</h3><p class="muted">'+esc(PP_PUB.err)+'</p></div>' : ppHtml(PP_PUB.data, true)+'<div class="card" style="text-align:center"><b>Build your own Player Passport</b><p class="muted small">Basketball Stats by AL Sports Media</p><a class="btn red" href="'+WEB_URL+'" target="_blank" rel="noopener">Learn more</a></div>';
   document.title = (PP_PUB.data ? ppName(PP_PUB.data)+" · " : "")+"ALSM Player Passport"; }
 
+/* proof: photos or PDFs attached to an entry, marked official or unofficial */
+let PP_CHK_OPEN = false;
+const PP_ATT = {list:[], del:[]};
+function ppProofChips(P){ return (P||[]).length ? '<div class="ppPfs">'+P.map(a => '<a class="ppPf'+(a.kind === "official" ? ' off' : '')+'" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="ppPfOpen" data-u="'+esc(a.url)+'" data-t="'+(a.type === "pdf" ? "pdf" : "image")+'" data-k="'+esc(a.kind)+'">📎 '+(a.kind === "official" ? "Official" : "Unofficial")+' '+(a.type === "pdf" ? "PDF" : "photo")+'</a>').join("")+'</div>' : ''; }
+function ppProofHtml(){ return (PP_ATT.list.length ? PP_ATT.list.map((a, i) => '<div class="ppPfRow">'+(a.type === "pdf" ? '<span class="ppPfIco">📄</span>' : '<span class="ppPfIco" style="background-image:url('+esc(a.url)+')"></span>')+'<div class="grow small"><b>'+(a.kind === "official" ? "Official" : "Unofficial")+'</b> · '+esc(a.name || (a.type === "pdf" ? "PDF" : "Photo"))+'</div><button class="btn sm ghost" data-act="ppAttDel" data-i="'+i+'">Remove</button></div>').join("") : '<div class="muted small">No proof attached.</div>'); }
+function ppProofBlock(P){ PP_ATT.list = clone(P||[]); PP_ATT.del = [];
+  return '<div class="ppSrc" style="padding:8px 12px"><div class="ppSub" style="margin-top:2px">📎 Proof (optional)</div><div id="ppProof">'+ppProofHtml()+'</div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><select id="ppAttK" style="width:auto"><option value="unofficial">Unofficial</option><option value="official">Official</option></select><button class="btn sm" data-act="ppAttach">📷 Attach a photo or PDF</button></div><div class="muted small" style="margin-top:6px">Official = issued by the school, league or organization (like an official transcript or award letter). Unofficial = your own copy, screenshot or photo. Photos or PDFs up to 10 MB. Kid-friendly only.</div></div>'; }
+function ppProofRefresh(){ const b = $("#ppProof"); if (b) b.innerHTML = ppProofHtml(); }
+function ppProofTake(){ PP_ATT.del.forEach(p => mediaDelete(p)); PP_ATT.del = []; const L = PP_ATT.list; PP_ATT.list = []; return L.length ? L : undefined; }
+function ppPickFile(cb){ const f = document.createElement("input"); f.type = "file"; f.accept = "image/*,application/pdf"; f.onchange = () => { if (f.files && f.files[0]) cb(f.files[0]); }; f.click(); }
+async function ppAttach(f, kind){ const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name||"");
+  if (pdf && f.size > 10*1024*1024) { toast("That PDF is over 10 MB"); return; }
+  toast("Uploading proof…");
+  try { let up; if (pdf) { const tok = await authToken(), path = AUTH.uid+"/proof-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+".pdf";
+      const r = await fetch(LIVE_URL+"/storage/v1/object/"+MEDIA_BUCKET+"/"+path, {method:"POST", headers:{apikey:LIVE_KEY, Authorization:"Bearer "+tok, "Content-Type":"application/pdf", "cache-control":"31536000", "x-upsert":"false"}, body:f});
+      if (!r.ok) { const j = await r.json().catch(() => null); throw new Error((j && (j.message || j.error)) || ("Upload failed ("+r.status+")")); } up = {path, url:mediaUrl(path)}; }
+    else up = await mediaUpload(await imgShrink(f, 2000, false), "proof");
+    PP_ATT.list.push({url:up.url, path:up.path, type: pdf ? "pdf" : "image", kind, name:String(f.name||"").slice(0,60), at:Date.now()}); ppProofRefresh(); toast("Attached. Tap Save to keep it."); }
+  catch(e) { toast("Couldn't upload: "+e.message); } }
 async function ppPhotoSet(id, f){ const pp = ppGet(id); if (!pp) return; toast("Uploading the photo…");
   try { const blob = await imgShrink(f, 720, true), up = await mediaUpload(blob, "passport"), old = pp.photo && pp.photo.path; pp.photo = {url:up.url, path:up.path}; ppSave(pp); if (old) mediaDelete(old); toast("Photo saved"); render(); }
   catch(e) { toast("Couldn't upload: "+e.message); } }
@@ -6201,19 +6282,25 @@ document.addEventListener("click", async ev => {
     case "ppTeamSave": { const pp = ppGet(d.id); if (pp) ppTeamSave(pp, d.e); break; }
     case "ppItem": { const pp = ppGet(d.id); if (pp && PP_SEC[d.s]) ppItemModal(pp, d.s, d.e); break; }
     case "ppItemSave": { const pp = ppGet(d.id), D = PP_SEC[d.s]; if (!pp || !D) break; const o = ppRead(D.f); if (!Object.values(o).some(Boolean)) { toast("Fill in at least one box"); break; }
-      if (o.url && !/^https?:\/\//i.test(o.url)) o.url = "https://"+o.url;
-      const L = pp[d.s] = pp[d.s] || [], x = d.e ? L.find(i => i.id === d.e) : null; if (x) Object.assign(x, o); else L.push({id:uid(), ...o}); ppSave(pp); closeModal(); render(); toast("Saved"); break; }
-    case "ppItemDel": { const pp = ppGet(d.id); if (!pp || !confirm("Delete this? It can't be recovered.")) break; pp[d.s] = (pp[d.s]||[]).filter(i => i.id !== d.e); ppSave(pp); closeModal(); render(); break; }
+      ["url","transcript"].forEach(k => { if (o[k] && !/^https?:\/\//i.test(o[k])) o[k] = "https://"+o[k]; });
+      if (d.s !== "film") o.proof = ppProofTake(); const L = pp[d.s] = pp[d.s] || [], x = d.e ? L.find(i => i.id === d.e) : null; if (x) Object.assign(x, o); else L.push({id:uid(), ...o}); ppSave(pp); closeModal(); render(); toast("Saved"); break; }
+    case "ppItemDel": { const pp = ppGet(d.id); if (!pp || !confirm("Delete this? It can't be recovered.")) break; const gone = (pp[d.s]||[]).find(i => i.id === d.e); if (gone) (gone.proof||[]).forEach(a => mediaDelete(a.path)); pp[d.s] = (pp[d.s]||[]).filter(i => i.id !== d.e); ppSave(pp); closeModal(); render(); break; }
     case "ppObj": { const pp = ppGet(d.id); if (pp) ppObjModal(pp, d.s); break; }
-    case "ppObjSave": { const pp = ppGet(d.id); if (!pp) break; const o = ppRead(d.s === "acad" ? PP_ACAD : PP_RECR); if (d.s === "recruit") o.open = !!($("#ppOpenR")||{}).checked;
-      if (o.transcript && !/^https?:\/\//i.test(o.transcript)) o.transcript = "https://"+o.transcript; pp[d.s] = o; ppSave(pp); closeModal(); render(); toast("Saved"); break; }
+    case "ppObjSave": { const pp = ppGet(d.id); if (!pp) break; const o = ppRead(d.s === "ids" ? PP_IDS : PP_RECR); if (d.s === "recruit") o.open = !!($("#ppOpenR")||{}).checked;
+      pp[d.s] = o; ppSave(pp); closeModal(); render(); toast("Saved"); break; }
     case "ppShare": { const pp = ppGet(d.id); if (pp) ppShareModal(pp); break; }
     case "ppShareOn": { const pp = ppGet(d.id); if (pp) ppShareOn(pp); break; }
     case "ppShareOff": { const pp = ppGet(d.id); if (pp && confirm("Turn off the share link? Anyone with the old link won't be able to see the passport.")) ppShareOff(pp); break; }
     case "ppCopy": { const i = $("#ppLinkIn"); if (!i) break; try { await navigator.clipboard.writeText(i.value); } catch(e) { i.select(); try { document.execCommand("copy"); } catch(x) {} } toast("Link copied"); break; }
     case "ppDel": { const pp = ppGet(d.id); if (!pp || !confirm("Delete "+ppName(pp)+"'s passport? Deleted passports can't be recovered.")) break;
       if (pp.share && pp.share.on) { try { await ppPubWrite(pp, true); } catch(e) {} } if (pp.photo && pp.photo.path) mediaDelete(pp.photo.path);
+      ["teams"].concat(Object.keys(PP_SEC)).forEach(k => (pp[k]||[]).forEach(x => (x.proof||[]).forEach(a => mediaDelete(a.path))));
       const D = ppDoc(); D.list = D.list.filter(x => x.id !== pp.id); persist("settings", "passport"); back(); toast("Passport deleted"); break; }
+    case "ppStage": { const pp = ppGet(d.id); if (!pp) break; pp.stage = d.v; PP_CHK_OPEN = true; ppSave(pp); render(); break; }
+    case "ppChk": { const pp = ppGet(d.id); if (!pp) break; const C = pp.checks = pp.checks || {}, M = C[d.s] = C[d.s] || {}; M[d.k] = !M[d.k]; PP_CHK_OPEN = true; ppSave(pp); render(); break; }
+    case "ppAttach": if (!NET_ON()) { toast("Sign in to attach proof"); signInModal(null, null, false); break; } ppPickFile(f => ppAttach(f, (($("#ppAttK")||{}).value) || "unofficial")); break;
+    case "ppAttDel": { const a = PP_ATT.list.splice(+d.i, 1)[0]; if (a) PP_ATT.del.push(a.path); ppProofRefresh(); break; }
+    case "ppPfOpen": if (d.t === "image") { ev.preventDefault(); modal('<h3>📎 '+(d.k === "official" ? "Official" : "Unofficial")+' proof</h3><img src="'+esc(d.u)+'" alt="Proof" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#000"><div class="sheetBtns"><a class="btn" href="'+esc(d.u)+'" target="_blank" rel="noopener">Open full size ↗</a><button class="btn red" data-act="close">Done</button></div>'); } break;
     case "ppJump": { const e = document.getElementById("pp-"+d.v); if (e) e.scrollIntoView({behavior:"smooth", block:"start"}); break; }
     case "hlOpen": ev.preventDefault(); hlPlayer(d.u, d.t); break;
     case "hlClose": closeModal(); break;
